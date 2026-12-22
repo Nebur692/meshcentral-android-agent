@@ -26,6 +26,12 @@ On the device it keeps the pairing link, the settings and a key that identifies 
 the server, turning off accessibility or uninstalling ends the access. What the server keeps, session recordings included,
 is up to whoever runs it. No analytics, advertising, location or Google services.
 
+### Deleting your data
+
+The developer holds none. What the device sent is on the server it was paired with: ask whoever runs it to delete the
+device and its recordings, or do it yourself in MeshCentral if the server is yours. On the
+device, removing the server in the app deletes the pairing link; uninstalling the app deletes the settings and the key too.
+
 Questions: open an issue in the project's repository.
 
 ## Español
@@ -53,5 +59,11 @@ vez. En el dispositivo guarda el enlace de emparejado, los ajustes y una clave q
 de Android; quitar el servidor, desactivar la accesibilidad o desinstalar acaba con el acceso. Lo que guarde el servidor,
 grabaciones de sesiones incluidas, depende de quien lo administra. Sin analítica, publicidad, ubicación ni servicios de
 Google.
+
+### Borrar tus datos
+
+El desarrollador no tiene ninguno. Lo que envió el dispositivo está en el servidor con el que se emparejó: pide a quien lo
+administra que borre el dispositivo y sus grabaciones, o hazlo tú en MeshCentral si el servidor es tuyo. En el
+dispositivo, quitar el servidor en la app borra el enlace de emparejado; desinstalarla borra también los ajustes y la clave.
 
 Preguntas: abre una incidencia en el repositorio del proyecto.
