@@ -1,45 +1,68 @@
 <resources>
-    <string name="app_name" translatable="false">MeshCentral Agent</string>
-    <!-- Strings used for fragments for navigation -->
-    <string name="second_fragment_label">Second Fragment</string>
-    <string name="setup_server">Setup Server</string>
-    <string name="manual_setup_server">Manual Server Setup</string>
+    <string name="app_name">Agent for MeshCentral</string>
     <string name="connect">Connect</string>
     <string name="disconnect">Disconnect</string>
-    <string name="clear_server">Clear Server</string>
-    <string name="no_server_setup">No Server Setup</string>
     <string name="invalid_qrcode">Invalid QR code</string>
     <string name="camera_unavailable">Camera unavailable</string>
-    <string name="camera_unavailable_message">Unable to open the camera. Close other apps using it and try again, or enter the server pairing link manually.</string>
     <string name="retry">Retry</string>
-    <string name="agent_identity_error_title">Secure connection unavailable</string>
-    <string name="agent_identity_error_message">Unable to create the secure device identity. Please try connecting again. If the problem continues, restart the app.</string>
-    <string name="previous">Previous</string>
     <string name="disconnected">Disconnected</string>
     <string name="connecting">Connecting</string>
     <string name="connected">Connected</string>
     <string name="authenticating">Authenticating</string>
-    <string name="close">Close</string>
     <string name="meshcentral" translatable="false">MeshCentral</string>
-    <string name="sharescreen">Share Screen</string>
-    <string name="stopsharescreen">Stop Screen Sharing</string>
     <string name="displaysharing">Display is being shared</string>
-    <string name="default_notification_channel_id">default</string>
-    <string name="accept">Accept</string>
-    <string name="reject">Reject</string>
-    <string name="authCode">------</string>
     <string name="settings">Settings</string>
 
-    <string name="loginVerification">Login Verification</string>
-    <string name="enablepushauthentication">Enable Push Authentication</string>
-    <string name="automatic_connection">Automatic Connection</string>
-    <string name="automatically_connect_to_server">Automatically connect to server</string>
-    <string name="only_connect_when_requested">Only connect when requested</string>
-    <string name="automatic_consent">Automatic Consent</string>
-    <string name="automatically_give_consent_to_remote_agent">Automatically give consent to remote agent</string>
-    <string name="always_ask_for_consent_when_remote_agent_connects">Always ask for consent when remote agent connects</string>
-    <string name="setup_message">Setup to: %1$s?</string>
-    <string name="clear_server_setup">Clear server setup?</string>
     <string name="server_pairing_link">Server Pairing Link</string>
     <string name="invalid_server_pairing_link">Invalid Server Pairing Link</string>
+    <string name="mesh_input_accessibility_service_description">Lets your MeshCentral server see and use this device remotely.</string>
+    <string name="autostart">Autostart</string>
+    <string name="allow">Allow</string>
+    <string name="deny">Deny</string>
+    <string name="messages">Messages</string>
+    <string name="session_requested">%1$s wants to access this device. Allow it?</string>
+    <string name="session_started">%1$s is connected to this device.</string>
+    <string name="ask_consent">Ask before each session</string>
+    <string name="ask_consent_on">This device asks whether to accept every session</string>
+    <string name="ask_consent_off">Sessions start by themselves, with a notice on this device</string>
+    <string name="prepare_device">Prepare this device</string>
+    <string name="setup_intro">Allow each of these once. From then on, whoever manages your MeshCentral server can see and use this device without asking, unless you turn on “Ask before each session” in Settings.</string>
+    <string name="setup_ready">This device is ready</string>
+    <plurals name="setup_missing">
+        <item quantity="one">%d thing left to allow</item>
+        <item quantity="other">%d things left to allow</item>
+    </plurals>
+    <string name="setup_restricted">If Android says the accessibility setting is restricted, open the app’s page, tap the three dots at the top and choose “Allow restricted settings”. Then come back here.</string>
+    <string name="setup_open_app_info">Open the app’s page</string>
+    <string name="ready">Ready</string>
+    <string name="done">Done</string>
+    <string name="allow_what">Allow: %1$s</string>
+    <string name="step_control">See and control the screen</string>
+    <string name="step_control_why">Turn on “Agent for MeshCentral” in Accessibility.</string>
+    <string name="step_files">Files</string>
+    <string name="step_files_why">Browse, send and fetch the files on this device.</string>
+    <string name="step_notices">Notifications</string>
+    <string name="step_notices_why">Show when someone is connected, and messages from the server.</string>
+    <string name="step_background">Stay connected</string>
+    <string name="step_background_why">Keep the connection while the screen is off.</string>
+    <string name="step_overlay">Open from the background</string>
+    <string name="step_overlay_why">Open links the server sends while you use other apps.</string>
+    <plurals name="sessions">
+        <item quantity="one">%d person connected</item>
+        <item quantity="other">%d people connected</item>
+    </plurals>
+    <string name="connection">Connection</string>
+    <string name="pair_title">Pair this device</string>
+    <string name="pair_text">On your MeshCentral server, open a device group, choose to add an agent for Android and scan the code it shows.</string>
+    <string name="setup_server">Scan the QR code</string>
+    <string name="manual_setup_server">Type the link instead</string>
+    <string name="setup_message">Connect this device to %1$s? Whoever manages that server will be able to see and use it.</string>
+    <string name="clear_server">Remove server</string>
+    <string name="clear_server_setup">This device will no longer be reachable from the server. To use it again you will have to pair it.</string>
+    <string name="camera_unavailable_message">Close other apps that may be using the camera and try again, or go back and type the link.</string>
+    <string name="start_with_system">Connects when the device is turned on</string>
+    <string name="end_sessions">End sessions</string>
+    <string name="prepare">Prepare</string>
+    <string name="step_xiaomi">Start by itself</string>
+    <string name="step_xiaomi_why">Turn on “Agent for MeshCentral” in Autostart, so that it connects when the device is turned on.</string>
 </resources>

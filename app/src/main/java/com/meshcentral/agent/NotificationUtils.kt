@@ -1,5 +1,4 @@
 package com.meshcentral.agent
-import android.annotation.TargetApi
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -10,8 +9,9 @@ import androidx.core.util.Pair
 
 object NotificationUtils {
     const val NOTIFICATION_ID = 1337
+    private const val MESSAGES_CHANNEL_ID = "com.meshcentral.agent.messages"
+    private val messageId = java.util.concurrent.atomic.AtomicInteger(5000)
     private const val NOTIFICATION_CHANNEL_ID = "com.meshcentral.agent.app"
-    private const val NOTIFICATION_CHANNEL_NAME = "com.meshcentral.agent.app"
     fun getNotification(context: Context): Pair<Int, Notification> {
         NotificationUtils.createNotificationChannel(context)
         val notification: Notification = NotificationUtils.createNotification(context)
@@ -20,12 +20,23 @@ object NotificationUtils {
         return Pair(NotificationUtils.NOTIFICATION_ID, notification)
     }
 
-    @TargetApi(Build.VERSION_CODES.O)
+    /** A message from the server. / Un mensaje del servidor. */
+    fun showMessage(context: Context, title: String, text: String) {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(NotificationChannel(MESSAGES_CHANNEL_ID, context.getString(R.string.messages), NotificationManager.IMPORTANCE_HIGH))
+        }
+        val notification = NotificationCompat.Builder(context, MESSAGES_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_message).setContentTitle(title).setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text)).setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).build()
+        manager.notify(messageId.incrementAndGet(), notification)
+    }
+
     private fun createNotificationChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                     NotificationUtils.NOTIFICATION_CHANNEL_ID,
-                    NotificationUtils.NOTIFICATION_CHANNEL_NAME,
+                    context.getString(R.string.displaysharing),
                     NotificationManager.IMPORTANCE_LOW
             )
             channel.lockscreenVisibility = Notification.VISIBILITY_PRIVATE

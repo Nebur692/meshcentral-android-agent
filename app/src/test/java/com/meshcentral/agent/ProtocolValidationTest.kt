@@ -1,11 +1,8 @@
 package com.meshcentral.agent
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 class ProtocolValidationTest {
     @Test
@@ -33,23 +30,18 @@ class ProtocolValidationTest {
     }
 
     @Test
-    fun resolvesPathsContainedBySdcardRoot() {
-        val root = File("build/test-sdcard").canonicalFile
-
-        assertEquals(root, resolveSdcardPath(root, "Sdcard"))
-        assertEquals(File(root, "Pictures/photo.jpg"), resolveSdcardPath(root, "Sdcard/Pictures/photo.jpg"))
-        assertEquals(File(root, "Pictures/photo.jpg"), resolveSdcardChild(root, "Sdcard/Pictures", "photo.jpg"))
+    fun rejectsUnsafeFileNames() {
+        assertTrue(isSafeFileName("photo.jpg"))
+        assertFalse(isSafeFileName(".."))
+        assertFalse(isSafeFileName("nested/photo.jpg"))
+        assertFalse(isSafeFileName("..\\private.txt"))
     }
 
     @Test
-    fun rejectsExternalStorageTraversalAndUnsafeNames() {
-        val root = File("build/test-sdcard").canonicalFile
-
-        assertNull(resolveSdcardPath(root, "Sdcard/../private.txt"))
-        assertNull(resolveSdcardPath(root, "Sdcard\\..\\private.txt"))
-        assertNull(resolveSdcardPath(root, "Other/photo.jpg"))
-        assertNull(resolveSdcardChild(root, "Sdcard/Pictures", "../private.txt"))
-        assertNull(resolveSdcardChild(root, "Sdcard/Pictures", "nested/photo.jpg"))
-        assertFalse(isSafeFileName(".."))
+    fun whatTheAgentSaysIsPlainAsciiAndKeepsItsText() {
+        val text = "ñandú \uD83D\uDE00"
+        val sent = asciiJson(org.json.JSONObject().put("a", text))
+        assertTrue(sent.all { it.code < 128 })
+        assertTrue(org.json.JSONObject(sent).getString("a") == text)
     }
 }

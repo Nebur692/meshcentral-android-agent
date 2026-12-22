@@ -1,6 +1,5 @@
 package com.meshcentral.agent
 
-import java.io.File
 
 internal fun isMeshServerLinkValid(value: String): Boolean {
     if (!value.startsWith("mc://")) return false
@@ -26,20 +25,7 @@ internal fun isSafeFileName(name: String): Boolean {
         !name.contains('\u0000')
 }
 
-internal fun resolveSdcardPath(root: File, virtualPath: String): File? {
-    if (virtualPath != "Sdcard" && !virtualPath.startsWith("Sdcard/")) return null
-    if (virtualPath.contains('\\') || virtualPath.contains('\u0000')) return null
-
-    val canonicalRoot = root.canonicalFile
-    val relativePath = virtualPath.removePrefix("Sdcard").removePrefix("/")
-    val candidate = File(canonicalRoot, relativePath).canonicalFile
-    val rootPrefix = canonicalRoot.path + File.separator
-    return candidate.takeIf { it == canonicalRoot || it.path.startsWith(rootPrefix) }
-}
-
-internal fun resolveSdcardChild(root: File, virtualDirectory: String, name: String): File? {
-    if (!isSafeFileName(name)) return null
-    val directory = resolveSdcardPath(root, virtualDirectory) ?: return null
-    val candidate = File(directory, name).canonicalFile
-    return candidate.takeIf { it.parentFile == directory.canonicalFile }
-}
+// The server reads an agent's bytes one by one, so accents and emoji arrive broken unless they are escaped.
+// El servidor lee los bytes de un agente de uno en uno: tildes y emojis llegan rotos si no van escapados.
+internal fun asciiJson(json: org.json.JSONObject): String =
+    json.toString().let { text -> if (text.all { it.code < 128 }) text else buildString { for (c in text) if (c.code < 128) append(c) else append("\\u%04x".format(c.code)) } }

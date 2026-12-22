@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icon on its own, for the main screen. / El icono suelto, para la pantalla principal. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M26,4H82A22,22 0,0 1,104 26V82A22,22 0,0 1,82 104H26A22,22 0,0 1,4 82V26A22,22 0,0 1,26 4Z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="108" android:endY="0"><item android:offset="0" android:color="#FF0259CF" /><item android:offset="1" android:color="#FF01BEC0" /></gradient></aapt:attr></path>
+    <group android:scaleX="0.165" android:scaleY="0.165" android:translateX="9.12" android:translateY="11.76">
+        <path android:fillColor="#0153AB" android:strokeColor="#FFFFFF" android:strokeWidth="24" android:pathData="M170,78H318A32,32 0,0 1,350 110V402A32,32 0,0 1,318 434H170A32,32 0,0 1,138 402V110A32,32 0,0 1,170 78Z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="11" android:strokeLineJoin="round" android:pathData="M194,158L292,144L226,248Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M166,158a28,28 0,1 0,56 0a28,28 0,1 0,-56 0Z M198,248a28,28 0,1 0,56 0a28,28 0,1 0,-56 0Z M259,144a33,33 0,1 0,66 0a33,33 0,1 0,-66 0Z" />
+        <path android:fillColor="#01D8F9" android:pathData="M267,144a25,25 0,1 0,50 0a25,25 0,1 0,-50 0Z" />
+        <group android:scaleX="0.8" android:scaleY="0.8" android:translateX="280" android:translateY="276">
+            <path android:fillColor="#0153AB" android:strokeColor="#0153AB" android:strokeWidth="50" android:strokeLineJoin="round" android:pathData="M0,0L170,78L94,104L140,184L98,208L52,128L0,182Z" />
+            <path android:fillColor="#01D8F9" android:strokeColor="#FFFFFF" android:strokeWidth="22" android:strokeLineJoin="round" android:pathData="M0,0L170,78L94,104L140,184L98,208L52,128L0,182Z" />
+        </group>
+    </group>
+</vector>

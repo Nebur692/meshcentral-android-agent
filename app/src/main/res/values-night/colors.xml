@@ -1,0 +1,14 @@
+<resources>
+    <color name="primary">#7FBBFF</color>
+    <color name="on_primary">#00305F</color>
+    <color name="primary_container">#0B4384</color>
+    <color name="on_primary_container">#D8E7FF</color>
+    <color name="background">#0F151B</color>
+    <color name="on_background">#E9EFF5</color>
+    <color name="on_background_soft">#A3B5C6</color>
+    <color name="card">#19222B</color>
+    <color name="card_high">#26323E</color>
+    <color name="line">#33414F</color>
+    <color name="navigation_bar">#0F151B</color>
+    <bool name="light">false</bool>
+</resources>

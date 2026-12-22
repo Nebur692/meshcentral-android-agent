@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ themed icon, in one colour. / Icono temático de Android 13+, en un color. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.148" android:scaleY="0.148" android:translateX="13.74" android:translateY="16.11">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="24" android:strokeLineCap="round" android:pathData="M350,250V110A32,32 0,0 0,318 78H170A32,32 0,0 0,138 110V402A32,32 0,0 0,170 434H238" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="11" android:strokeLineJoin="round" android:pathData="M194,158L292,144L226,248Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M166,158a28,28 0,1 0,56 0a28,28 0,1 0,-56 0Z M198,248a28,28 0,1 0,56 0a28,28 0,1 0,-56 0Z M259,144a33,33 0,1 0,66 0a33,33 0,1 0,-66 0Z" />
+        <group android:scaleX="0.8" android:scaleY="0.8" android:translateX="280" android:translateY="276">
+            <path android:fillColor="#FFFFFF" android:strokeColor="#FFFFFF" android:strokeWidth="22" android:strokeLineJoin="round" android:pathData="M0,0L170,78L94,104L140,184L98,208L52,128L0,182Z" />
+        </group>
+    </group>
+</vector>

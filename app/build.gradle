@@ -1,6 +1,5 @@
 plugins {
     id 'com.android.application'
-    id 'com.google.gms.google-services'
 }
 
 def releaseKeystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
@@ -23,16 +22,19 @@ android {
     defaultConfig {
         compileSdk 37
         targetSdk 37
-        applicationId "com.meshcentral.agent2"
-        minSdk 23
-        versionCode 30
-        versionName "1.0.23"
+        // The code keeps the original's package; what Android and the stores see is this. / El código conserva el paquete original; lo que ven Android y las tiendas es esto.
+        applicationId "io.github.nebur692.meshagent"
+        minSdk 24
+        versionCode 1
+        versionName "0.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField "String", "BUILD_TIMESTAMP", "\"\""
     }
 
     buildTypes {
         debug {
             debuggable true
+            buildConfigField "String", "BUILD_TIMESTAMP", "\"${new java.text.SimpleDateFormat('yyyy-MM-dd HH:mm:ss').format(new Date())}\""
         }
         release {
             // Enables code shrinking, obfuscation, and optimization for only
@@ -52,6 +54,11 @@ android {
             //debuggable true
         }
     }
+    // The terminal's pseudo-terminal. / El pseudoterminal del terminal.
+    ndkVersion "28.2.13676358"
+    externalNativeBuild {
+        ndkBuild { path "src/main/jni/Android.mk" }
+    }
     buildFeatures {
         buildConfig true
     }
@@ -63,6 +70,10 @@ android {
         disable 'GradleDependency'
         // The agent intentionally requests full media access to enumerate device storage.
         disable 'SelectedPhotoAccess'
+    }
+    testOptions {
+        // android.util.Log does nothing in unit tests. / android.util.Log no hace nada en las pruebas unitarias.
+        unitTests.returnDefaultValues = true
     }
     packaging {
         resources {
@@ -79,15 +90,11 @@ android {
 dependencies {
     implementation 'androidx.core:core-ktx:1.12.0'
     implementation 'com.google.android.material:material:1.11.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
-    implementation 'androidx.navigation:navigation-fragment-ktx:2.7.7'
-    implementation 'androidx.navigation:navigation-ui-ktx:2.7.7'
     implementation 'com.github.yuriy-budiyev:code-scanner:2.3.2'
-    implementation 'com.karumi:dexter:6.2.2'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
-    implementation 'com.google.firebase:firebase-messaging:23.4.1'
-    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.7.0'
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'androidx.preference:preference-ktx:1.2.1'
     testImplementation 'junit:junit:4.13.2'
+    // The real org.json: the one in android.jar is only stubs. / El org.json de verdad: el de android.jar son solo cascarones.
+    testImplementation 'org.json:json:20240303'
 }

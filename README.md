@@ -1,68 +1,62 @@
-# MeshCentral Android Agent
+<img src="docs/icon/icon.png" width="96" alt="">
 
-MeshCentral Android Agent connects an Android device to a
-[MeshCentral](https://www.meshcentral.com) server for remote monitoring and
-support. It is a native Kotlin application and is separate from the MeshCentral
-agents used on Windows, Linux, macOS, and FreeBSD.
+# Agent for MeshCentral (Android)
 
-Pair a device by scanning a MeshCentral QR code, opening an `mc://` pairing
-link, or entering the link manually. After enrollment, the app maintains an
-authenticated connection to the server and can:
+[English](#english) · [Español](#español)
 
-- Report device, network, storage, and battery information.
-- Share the device screen after Android MediaProjection consent.
-- Browse and transfer media and files available to the app.
-- Receive server notifications and a limited set of console commands.
-- Approve or reject MeshCentral push-based two-factor authentication requests.
+## English
 
-Remote desktop is currently **view only**. The app can stream the display, but
-it cannot tap, swipe, type, or otherwise control the device. Android displays a
-foreground notification while screen sharing is active, and the user can deny
-or stop capture at any time.
+See and control an Android phone or tablet from **your own [MeshCentral](https://meshcentral.com) server**, any server.
+It has no server of its own and is not affiliated with the MeshCentral project.
 
-## Install
+- **Screen and control:** taps, swipes, keyboard (any character), rotation; it wakes the screen, and a locked device can
+  be unlocked by typing its PIN.
+- **Files**, **terminal**, **console**, **clipboard**, **messages**, **notifications**, run commands, lock, Wake-on-LAN
+  for other devices, battery, network and hardware details.
+- **Unattended:** what it needs is allowed once, in one screen. It starts with the device and reconnects by itself.
+- **Consent:** the server, or the device itself, can demand a question before each session. A notice shows while the
+  screen is being watched.
+- No analytics, no advertising, no Google services.
 
-Install MeshAgent for Android from [Google Play](https://play.google.com/store/apps/details?id=com.meshcentral.agent2).
+Needs Android 7 or later. From Android 11 the screen is seen without a system dialog once the accessibility service is
+on; before that, Android asks at each session unless you run, once, with a cable:
 
-Or download the APK or AAB from the
-[latest release](https://github.com/Ylianst/MeshCentralAndroidAgent/releases/latest).
-
-## Requirements
-
-- Android 6.0 (API 23) or later.
-- A MeshCentral server configured to enroll Android agents.
-- Android Studio or JDK 17 and an Android SDK for local development.
-
-## Build
-
-Open the repository in Android Studio, or build and test it from the repository
-root:
-
-```powershell
-.\gradlew.bat assembleDebug testDebugUnitTest lintDebug
+```sh
+adb shell appops set io.github.nebur692.meshagent PROJECT_MEDIA allow
 ```
 
-The debug APK is generated under `app/build/outputs/apk/debug/`. Production
-releases require a dedicated signing keystore; see the release guide below.
+**Pairing:** in MeshCentral, add an Android device to a group and scan its QR code, or open its `mc://` link.
 
-## Documentation
+**Build:** JDK 17 or later, Android SDK 37 and NDK 28.2: `./gradlew assembleDebug`. What MeshCentral does natively and how
+it is covered: [docs/NATIVE.md](docs/NATIVE.md). Bench: [tests/bench](tests/bench). [Privacy policy](docs/PRIVACY.md).
 
-- [Documentation site](https://ylianst.github.io/MeshCentralAndroidAgent/) -
-	published project documentation.
-- [Documentation home](docs/index.md) - introduction, installation, key
-	capabilities, and links to all project resources.
-- [Repository overview](docs/overview.md) - architecture, components, project
-	configuration, and development notes.
-- [Remote desktop](docs/remote-desktop.md) - screen-capture flow, consent,
-	encoding, and Android platform limitations.
-- [Tunnel authentication](docs/tunnel-authentication.md) - control-channel
-	authentication, certificate pinning, and relay tunnel trust.
-- [Push two-factor authentication](docs/two-factor-authentication.md) - FCM
-	request validation, approval flow, and lifecycle behavior.
-- [Creating a release](docs/releasing.md) - versioning, signing, GitHub Actions,
-	and publishing APK and AAB artifacts.
+**Credits.** Based on [MeshCentralAndroidAgent](https://github.com/Ylianst/MeshCentralAndroidAgent), by Ylian
+Saint-Hilaire and contributors, and on the remote input work of
+[hcaldicott](https://github.com/hcaldicott/MeshCentralAndroidAgent). Modified. Apache License 2.0 ([LICENSE](LICENSE)).
 
-## Community
+## Español
 
-- [MeshCentral website](https://www.meshcentral.com)
-- [MeshCentral subreddit](https://www.reddit.com/r/MeshCentral/)
+Ve y maneja un móvil o una tableta Android desde **tu propio servidor [MeshCentral](https://meshcentral.com)**, sea cual
+sea. No tiene servidor propio ni está afiliada al proyecto MeshCentral.
+
+- **Pantalla y control:** toques, deslizamientos, teclado (cualquier carácter) y giro; enciende la pantalla, y un aparato
+  bloqueado se puede desbloquear escribiendo su PIN.
+- **Archivos**, **terminal**, **consola**, **portapapeles**, **mensajes**, **notificaciones**, ejecutar órdenes,
+  bloquear, encender otros equipos por red, y detalles de batería, red y hardware.
+- **Desatendida:** lo que necesita se permite una vez, en una sola pantalla. Arranca con el aparato y se reconecta sola.
+- **Consentimiento:** el servidor, o el propio aparato, puede exigir una pregunta antes de cada sesión. Un aviso se
+  enseña mientras se mira la pantalla.
+- Sin analítica, sin publicidad y sin servicios de Google.
+
+Necesita Android 7 o posterior. Desde Android 11 la pantalla se ve sin aviso del sistema en cuanto se activa el servicio
+de accesibilidad; antes, Android pregunta en cada sesión, salvo que ejecutes una vez, con un cable, la orden de arriba.
+
+**Emparejar:** en MeshCentral, añade un dispositivo Android a un grupo y escanea su código QR, o abre su enlace `mc://`.
+
+**Compilar:** JDK 17 o posterior, SDK 37 de Android y NDK 28.2: `./gradlew assembleDebug`. Qué hace MeshCentral de forma
+nativa y cómo se cubre: [docs/NATIVE.md](docs/NATIVE.md). Banco: [tests/bench](tests/bench).
+[Política de privacidad](docs/PRIVACY.md).
+
+**Créditos.** Basada en [MeshCentralAndroidAgent](https://github.com/Ylianst/MeshCentralAndroidAgent), de Ylian
+Saint-Hilaire y colaboradores, y en el trabajo de control remoto de
+[hcaldicott](https://github.com/hcaldicott/MeshCentralAndroidAgent). Modificada. Licencia Apache 2.0 ([LICENSE](LICENSE)).

@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.*
 import android.provider.Settings
 import android.util.Base64
+import android.util.Log
 import okhttp3.*
 import okio.ByteString
 import okio.ByteString.Companion.toByteString
@@ -36,21 +37,16 @@ import kotlin.concurrent.thread
 import kotlin.random.Random
 
 
+private const val LOCK_UNAVAILABLE = "Locking needs Android 9 and the accessibility service."
+
 class MeshUserInfo(userid: String, realname: String?, image: Bitmap?) {
     val userid: String = userid
     val realname: String? = realname
     val image: Bitmap? = image
-    init {
-        println("MeshUserInfo: $userid, $realname")
-    }
 }
 
-@SuppressLint("CustomX509TrustManager", "InlinedApi")
-class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId: String) : WebSocketListener() {
-    @Volatile
-    var parent : MainActivity = parent
-        private set
-    val host : String = host
+class MeshAgent(val host: MeshAgentHost, hostUrl: String, certHash: String, devGroupId: String, val link: String) : WebSocketListener() {
+    private val hostName : String = hostUrl
     val serverCertHash: String = certHash
     val devGroupId: String = devGroupId
     var state : Int = 0 // 0 = Disconnected, 1 = Connecting, 2 = Authenticating, 3 = Connected
@@ -65,25 +61,20 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
     private var connectionTimer: CountDownTimer? = null
     private var lastBattState : JSONObject? = null
     private var lastNetInfo : String? = null
+    private val runningCommands = java.util.concurrent.atomic.AtomicBoolean()
     var tunnels : ArrayList<MeshTunnel> = ArrayList()
     var userinfo : HashMap<String, MeshUserInfo> = HashMap() // UserID -> MeshUserInfo
+    private val logTag = "MeshAgent"
 
     init {
-        //println("MeshAgent Constructor: ${host}, ${certHash}, $devGroupId")
-    }
-
-    fun attachParent(parent: MainActivity) {
-        this.parent = parent
     }
 
     fun Start() {
-        //println("MeshAgent Start")
         UpdateState(1) // Switch to connecting
         startSocket()
     }
 
     fun Stop() {
-        //println("MeshAgent Stop")
         stopSocket()
         UpdateState(0) // Switch to disconnected
     }
@@ -91,7 +82,7 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
     fun UpdateState(newState: Int) {
         if (newState != state) {
             state = newState
-            parent.agentStateChanged()
+            host.agentStateChanged()
         }
     }
 
@@ -122,6 +113,9 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.MINUTES)
             .writeTimeout(60, TimeUnit.MINUTES)
+            // Finds out that the line is dead without waiting to have something to say.
+            // Se entera de que la línea está muerta sin esperar a tener algo que decir.
+            .pingInterval(60, TimeUnit.SECONDS)
             .hostnameVerifier(hostnameVerifier = HostnameVerifier { _, _ -> true })
             .sslSocketFactory(sslSocketFactory, trustAllCerts[0] as X509TrustManager)
             .build()
@@ -130,7 +124,7 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
 
     fun startSocket() {
         _webSocket = getUnsafeOkHttpClient().newWebSocket(
-                Request.Builder().url("wss://$host/agent.ashx").build(),
+                Request.Builder().url("wss://$hostName/agent.ashx").build(),
                 this
         )
         //socketOkHttpClient.dispatcher.executorService.shutdown()
@@ -162,7 +156,6 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
     }
 
     override fun onOpen(webSocket: WebSocket, response: Response) {
-        //println("onOpen")
         UpdateState(2) // Switch to connected
         nonce = Random.Default.nextBytes(48)
 
@@ -174,38 +167,34 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
     }
 
     override fun onMessage(webSocket: WebSocket, text: String) {
-        //println("onMessage: $text")
     }
 
-    @Suppress("PARAMETER_NAME_CHANGED_ON_OVERRIDE")
-    override fun onMessage(webSocket: WebSocket, msg: ByteString) {
+    override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
         try {
-            //println("onBinaryMessage: ${msg.size}, ${msg.toByteArray().toHex()}")
-            if (msg.size < 2) return;
-            if ((connectionState == 3) && (msg[0].toInt() == 123)) {
+            if (bytes.size < 2) return
+            if ((connectionState == 3) && (bytes[0].toInt() == 123)) {
                 // If we are authenticated, process JSON data
-                processAgentData(String(msg.toByteArray(), Charsets.UTF_8))
+                processAgentData(String(bytes.toByteArray(), Charsets.UTF_8))
                 return
             }
 
-            var cmd : Int = (msg[0].toInt() shl 8) + msg[1].toInt()
-            //println("Cmd $cmd, Size: ${msg.size}")
+            var cmd : Int = (bytes[0].toInt() shl 8) + bytes[1].toInt()
             when (cmd) {
                 1 -> {
                     // Server authentication request
-                    if (msg.size != 98) return;
-                    var serverCertHash = msg.substring(2, 50).toByteArray()
+                    if (bytes.size != 98) return
+                    var serverCertHash = bytes.substring(2, 50).toByteArray()
                     if (!serverCertHash.contentEquals(serverTlsCertHash!!)) {
-                        println("Server Hash Mismatch, given=${serverCertHash.toHex()}, computed=${serverTlsCertHash?.toHex()}")
+                        Log.e(logTag, "Server Hash Mismatch, given=${serverCertHash.toHex()}, computed=${serverTlsCertHash?.toHex()}")
                         stopSocket()
                         return
                     }
-                    serverNonce = msg.substring(50).toByteArray()
+                    serverNonce = bytes.substring(50).toByteArray()
 
                     // Hash the server cert hash, server nonce and client nonce and sign the result
                     val sig = Signature.getInstance("SHA384withRSA")
                     sig.initSign(agentCertificateKey)
-                    sig.update(msg.substring(2).toByteArray().plus(nonce!!))
+                    sig.update(bytes.substring(2).toByteArray().plus(nonce!!))
                     val signature = sig.sign()
 
                     // Construct the response [2, sideOfCert, Cert, Signature]
@@ -221,8 +210,8 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
                 }
                 2 -> {
                     // Server agent certificate
-                    var xcertLen: Int = (msg[2].toUByte().toInt() shl 8) + msg[3].toUByte().toInt()
-                    var xcertBytes = msg.substring(4, 4 + xcertLen)
+                    var xcertLen: Int = (bytes[2].toUByte().toInt() shl 8) + bytes[3].toUByte().toInt()
+                    var xcertBytes = bytes.substring(4, 4 + xcertLen)
                     var xagentCertificate = CertificateFactory.getInstance("X509").generateCertificate(
                             ByteArrayInputStream(xcertBytes.toByteArray())
                     ) as X509Certificate
@@ -235,7 +224,7 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
                     serveridb64 = serveridb64.replace('/', '$').replace('+', '@')
                     // If invalid server certificate, disconnect
                     if (serveridb64.compareTo(serverCertHash) != 0) {
-                        println("Invalid Server Certificate Hash"); stopSocket(); return
+                        Log.e(logTag, "Invalid Server Certificate Hash"); stopSocket(); return
                     }
 
                     // Verify server signature
@@ -243,27 +232,25 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
                     val sig = Signature.getInstance("SHA384withRSA")
                     sig.initVerify(xagentCertificate)
                     sig.update(signBlock)
-                    if (!sig.verify(msg.substring(4 + xcertLen).toByteArray())) {
-                        println("Invalid Server Signature"); stopSocket(); return
+                    if (!sig.verify(bytes.substring(4 + xcertLen).toByteArray())) {
+                        Log.e(logTag, "Invalid Server Signature"); stopSocket(); return
                     }
 
                     // Everything is ok, server is valid.
                     connectionState = connectionState or 1
 
-                    //println("Host: ${android.os.Build.HOST}")
                     var agentid = 14;           // Type of agent (14, Android in this case)
                     var agentver = 0            // Agent version (TODO)
-                    var platfromType = 3;       // This is the icon: 1 = Desktop, 2 = Laptop, 3 = Mobile, 4 = Server, 5 = Disk, 6 = Router
-                    var capabilities = 12;      // Capabilities of the agent (bitmask): 1 = Desktop, 2 = Terminal, 4 = Files, 8 = Console, 16 = JavaScript
-                    var deviceName: String? = null;
+                    var platfromType = 3       // This is the icon: 1 = Desktop, 2 = Laptop, 3 = Mobile, 4 = Server, 5 = Disk, 6 = Router
+                    var capabilities = 12      // Capabilities of the agent (bitmask): 1 = Desktop, 2 = Terminal, 4 = Files, 8 = Console, 16 = JavaScript
+                    var deviceName: String? = null
                     if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S) {
-                       deviceName = Settings.Secure.getString(parent.contentResolver, "bluetooth_name");
+                        deviceName = Settings.Secure.getString(host.context.contentResolver, "bluetooth_name")
                     }
                     if (deviceName == null) {
-                        deviceName = Settings.Global.getString(parent.contentResolver, Settings.Global.DEVICE_NAME) ?: "UNKNOWN_DEVICE_NAME";
+                        deviceName = Settings.Global.getString(host.context.contentResolver, Settings.Global.DEVICE_NAME) ?: "UNKNOWN_DEVICE_NAME"
                     }
                     val deviceNameUtf = deviceName.toByteArray(Charsets.UTF_8)
-                    //println("DeviceName: ${deviceName}")
 
                     var devGroupIdBytes: ByteArray = Base64.decode(devGroupId.replace('$', '/').replace('@', '+'), Base64.DEFAULT)
 
@@ -297,39 +284,33 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
             }
         }
         catch (e: Exception) {
-            println("Exception: ${e.toString()}")
+            Log.d(logTag, "Exception: ${e.toString()}")
         }
     }
 
     override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-        //println("onClosing")
         stopSocket()
     }
 
     override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-        println("onFailure ${t.toString()},  ${response.toString()}")
+        Log.d(logTag, "onFailure ${t.toString()},  ${response.toString()}")
         stopSocket()
     }
 
     private fun connectHandler() {
-        //println("Connected and verified")
         UpdateState(3) // Switch to connected and verified
         startConnectionTimer()
         sendCoreInfo()
         sendNetworkUpdate(false)
         sendServerImageRequest()
 
-        if (g_autoConsent) {
-            parent.startProjection()
-        }
-
         // Send battery state
-        if (_webSocket != null) { _webSocket?.send(getSysBatteryInfo().toString().toByteArray().toByteString()) }
+        getSysBatteryInfo()?.let { send(it) }
     }
 
     // Cause some data to be sent over the websocket control channel every 2 minutes to keep it open
     private fun startConnectionTimer() {
-        parent.runOnUiThread {
+        host.runOnUiThread {
             connectionTimer = object: CountDownTimer(120000000, 120000) {
                 override fun onTick(millisUntilFinished: Long) {
                     if (sendNetworkUpdate(false) == false) { // See if we need to update network information
@@ -345,25 +326,20 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
     }
 
     private fun processAgentData(jsonStr: String) {
-        //println("JSON: $jsonStr")
         try {
             val json = JSONObject(jsonStr)
             var action = json.getString("action")
-            //println("action: $action")
             when (action) {
                 "ping" -> {
                     // Return a pong
                     val r = JSONObject()
                     r.put("action", "pong")
-                    if (_webSocket != null) {
-                        _webSocket?.send(r.toString().toByteArray().toByteString())
-                    }
+                    send(r)
                 }
                 "pong" -> {
                     // Nop
                 }
                 "sysinfo" -> {
-                    //println("SysInfo")
                     val s = JSONObject()
                     s.put("mobile", getSysBuildInfo())
                     var identifiers = JSONObject()
@@ -381,82 +357,77 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
                         val r = JSONObject()
                         r.put("action", "sysinfo")
                         r.put("data", t)
-                        //println(r.toString())
-                        if (_webSocket != null) {
-                            _webSocket?.send(r.toString().toByteArray().toByteString())
-                        }
+                        send(r)
                     }
                 }
                 "netinfo" -> {
                     sendNetworkUpdate(true)
                 }
                 "openUrl" -> {
-                    /*
-                    if (visibleScreen != 2) { // Device is busy in QR code scanner
-                        // Open the URL
-                        var xurl = json.optString("url")
-                        //println("Opening: $xurl")
-                        if ((xurl != null) && (parent.openUrl(xurl))) {
-                            // Event to the server
-                            var eventArgs = JSONArray()
-                            eventArgs.put(xurl)
-                            logServerEventEx(20, eventArgs, "Opening: ${xurl}", json);
-                        }
-                    }
-                    */
-
-                    var xurl = json.optString("url")
-                    if (xurl.isNotEmpty()) {
-                        var getintent: Intent = Intent(Intent.ACTION_VIEW, Uri.parse(xurl));
-                        parent.startActivity(getintent);
+                    val url = json.optString("url")
+                    if (url.isNotEmpty()) {
+                        logServerEventEx(20, JSONArray().put(url), "Opening: $url", json)
+                        val opened = runCatching { host.launchActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.isSuccess
+                        send(JSONObject().put("action", "openUrl").put("url", url).put("sessionid", json.opt("sessionid")).put("success", opened))
                     }
                 }
+                "toast" -> {
+                    val title = json.optString("title")
+                    val text = json.optString("msg")
+                    if (title.isNotEmpty() && text.isNotEmpty()) {
+                        logServerEventEx(26, JSONArray().put(title).put(text), "Displaying toast message, title=$title, message=$text", json)
+                        NotificationUtils.showMessage(host.context, title, text)
+                    }
+                }
+                "wakeonlan" -> json.optJSONArray("macs")?.let { macs -> DeviceActions.wake((0 until macs.length()).map { macs.optString(it) }) }
+                "poweraction" -> powerAction(json)
+                "runcommands" -> runCommands(json)
                 "msg" -> {
                     var msgtype = json.getString("type")
+                    val rights = MeshRights(json.optLong("rights"))
                     when (msgtype) {
                         "console" -> {
                             processConsoleMessage(json.getString("value"), json.getString("sessionid"), json)
                         }
                         "tunnel" -> {
-                            /*
-                            {"action":"msg",
-                            "type":"tunnel",
-                            "value":"*\/meshrelay.ashx?...",
-                            "usage":5,
-                            "servertlshash":"97eaf674eab131d3775f12cfa9c978d185a0e9caaf3a854bf0eb4ff94c2d6c53ca3dc456da149002804666fbbdae2fc9",
-                            "soptions":{
-                                "consentTitle":"MeshCentral",
-                                "consentMsgDesktop":"{0} ({1}) requesting remote desktop access. Grant access?",
-                                "consentMsgTerminal":"{0} ({1}) requesting remote terminal access. Grant access?",
-                                "consentMsgFiles":"{0} ({1}) requesting remote files access. Grant access?",
-                                "notifyTitle":"MeshCentral",
-                                "notifyMsgDesktop":"{0} ({1}) started a remote desktop session.",
-                                "notifyMsgTerminal":"{0} ({1}) started a remote terminal session.",
-                                "notifyMsgFiles":"{0} ({1}) started a remote files session."},
-                                "userid":"user//admin","perMessageDeflate":true,
-                                "sessionid":"user//admin/1fc5a4e5ab144a721b852118de898e5f1af5b791",
-                            "rights":4294967295,
-                            "consent":0,
-                            "username":"admin",
-                            "remoteaddr":"192.168.2.182",
-                            "privacybartext":"This is a test: {0} ({1})"}
-                            */
-
                             var url = json.getString("value")
                             if (url.startsWith("*/")) {
-                                var hostdns: String = host
-                                var i = host.indexOf('/') // If the hostname includes an extra domain, remove it.
+                                var hostdns: String = hostName
+                                val i = hostName.indexOf('/') // If the hostname includes an extra domain, remove it.
                                 if (i > 0) {
-                                    hostdns = host.substring(0, i); }
+                                    hostdns = hostName.substring(0, i)
+                                }
                                 url = "wss://$hostdns" + url.substring(1)
                             }
                             val tunnel = MeshTunnel(this, url, json)
                             tunnels.add(tunnel)
                             tunnel.Start()
                         }
+                        "messagebox" -> {
+                            val title = json.optString("title")
+                            val text = json.optString("msg")
+                            if (rights.messages && title.isNotEmpty() && text.isNotEmpty()) {
+                                logServerEventEx(18, JSONArray().put(title).put(text), "Displaying message box, title=$title, message=$text", json)
+                                host.showAlertMessage(title, text)
+                            }
+                        }
+                        "getclip" -> DeviceActions.readClipboard(host.context) { text ->
+                            if (!text.isNullOrEmpty()) {
+                                if (json.optInt("tag") != 3) logServerEventEx(21, JSONArray().put(text.length), "Getting clipboard content, ${text.length} byte(s)", json)
+                                send(JSONObject().put("action", "msg").put("type", "getclip").put("sessionid", json.opt("sessionid")).put("data", text).put("tag", json.opt("tag")))
+                            }
+                        }
+                        "setclip" -> if (rights.input) {
+                            val text = json.optString("data")
+                            logServerEventEx(22, JSONArray().put(text.length), "Setting clipboard content, ${text.length} byte(s)", json)
+                            val done = DeviceActions.writeClipboard(host.context, text)
+                            send(JSONObject().put("action", "msg").put("type", "setclip").put("sessionid", json.opt("sessionid")).put("success", done))
+                        }
+                        "cpuinfo" -> send(DeviceActions.usage(host.context).put("action", "msg").put("type", "cpuinfo")
+                            .put("sessionid", json.opt("sessionid")).put("tag", json.opt("tag")))
                         else -> {
                             // Unknown message type, ignore it.
-                            println("Unhandled msg type: $msgtype")
+                        Log.d(logTag, "Unhandled msg type: $msgtype")
                         }
                     }
                 }
@@ -473,8 +444,9 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
                     var ximage: String? = json.optString("image")
                     var xuserImage: Bitmap? = null
 
-                    if ((ximage != null) && (!ximage.startsWith("data:image/jpeg;base64,"))) {
-                        ximage = null; }
+                    if ((ximage != null) && (!ximage.startsWith("data:image.jpeg;base64,"))) {
+                        ximage = null
+                    }
 
                     if (ximage != null) {
                         try {
@@ -499,14 +471,14 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
                     }
 
                     // Notify of user information change
-                    parent.refreshInfo()
+                    host.refreshInfo()
                 }
                 "getServerImage" -> {
                     // Server title and image
                     serverTitle = json.optString("title")
                     serverSubTitle = json.optString("subtitle")
                     var ximage: String? = json.optString("image")
-                    if ((ximage != null) && (!ximage.startsWith("data:image/jpeg;base64,"))) { ximage = null; }
+                        if ((ximage != null) && (!ximage.startsWith("data:image/jpeg;base64,"))) { ximage = null }
 
                     // Decode the image
                     if (ximage != null) {
@@ -519,17 +491,42 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
 
                     // Notify of user information change
                     if ((serverTitle != null) || (serverImage != null)) {
-                        parent.refreshInfo()
+                        host.refreshInfo()
                     }
                 }
                 else -> {
                     // Unknown command, ignore it.
-                    println("Unhandled action: $action")
+                    Log.d(logTag, "Unhandled action: $action")
                 }
             }
         }
         catch (e: Exception) {
-            println("processAgentData Exception: ${e.toString()}")
+            Log.d(logTag, "processAgentData Exception: ${e.toString()}")
+        }
+    }
+
+    private fun send(json: JSONObject) {
+        _webSocket?.send(asciiJson(json).toByteArray().toByteString())
+    }
+
+    // Android lets an app turn the screen off and lock it (4, sleep), never power off or restart.
+    // Android deja a una app apagar la pantalla y bloquearla (4, dormir), nunca apagar ni reiniciar.
+    private fun powerAction(json: JSONObject) {
+        val type = json.optInt("actiontype")
+        if (type != 4) { sendConsoleResponse("Android does not let an app power off or restart the device.", json.optString("sessionid")); return }
+        logServerEventEx(25, JSONArray().put(type).put(json.optInt("forced")), "Performing power action=$type, forced=${json.optInt("forced")}", json)
+        if (!DeviceActions.lock()) sendConsoleResponse(LOCK_UNAVAILABLE, json.optString("sessionid"))
+    }
+
+    private fun runCommands(json: JSONObject) {
+        val sessionid = json.optString("sessionid")
+        if (json.optInt("type") != 3) { sendConsoleResponse("Only shell commands run on Android.", sessionid); return }
+        if (!runningCommands.compareAndSet(false, true)) { sendConsoleResponse("Run commands can't execute, already busy.", sessionid); return }
+        DeviceActions.run(host.context.filesDir.path, json.optString("cmds")) { output ->
+            runningCommands.set(false)
+            if (json.optBoolean("reply")) {
+                send(JSONObject().put("action", "msg").put("type", "runcommands").put("result", output).put("sessionid", json.opt("sessionid")).put("responseid", json.opt("responseid")))
+            } else sendConsoleResponse(output + "Run commands completed.", sessionid)
         }
     }
 
@@ -538,33 +535,21 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
         val r = JSONObject()
         r.put("action", "coreinfo")
         r.put("value", "Android Agent v${BuildConfig.VERSION_NAME}")
-        r.put("caps", 13) // Capability bitmask: 1 = Desktop, 2 = Terminal, 4 = Files, 8 = Console, 16 = JavaScript, 32 = Temporary Agent, 64 = Recovery Agent
-        if (pushMessagingToken != null) { r.put("pmt", pushMessagingToken) }
-        if (_webSocket != null) { _webSocket?.send(r.toString().toByteArray().toByteString()) }
-    }
-
-    // Send 2FA authentication URL and approval/reject back
-    fun send2faAuth(url: Uri, approved: Boolean) {
-        val r = JSONObject()
-        r.put("action", "2faauth")
-        r.put("url", url.toString())
-        r.put("approved", approved)
-        if (_webSocket != null) { _webSocket?.send(r.toString().toByteArray().toByteString()) }
+        r.put("caps", 15) // Capability bitmask: 1 = Desktop, 2 = Terminal, 4 = Files, 8 = Console, 16 = JavaScript, 32 = Temporary Agent, 64 = Recovery Agent
+        send(r)
     }
 
     // Request user image and real name if needed
     fun sendUserImageRequest(userid: String) {
         if (userinfo.containsKey(userid)) {
-            parent.refreshInfo()
+            host.refreshInfo()
             return
         } else {
             userinfo[userid] = MeshUserInfo(userid, null, null)
             val r = JSONObject()
             r.put("action", "getUserImage")
             r.put("userid", userid)
-            if (_webSocket != null) {
-                _webSocket?.send(r.toString().toByteArray().toByteString())
-            }
+            send(r)
         }
     }
 
@@ -573,18 +558,23 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
         val r = JSONObject()
         r.put("action", "getServerImage")
         r.put("agent", "android")
-        if (_webSocket != null) {
-            _webSocket?.send(r.toString().toByteArray().toByteString())
-        }
+        send(r)
+    }
+
+    /** Who has a session open now, by name. / Quién tiene ahora una sesión abierta, por su nombre. */
+    fun people(): List<String> = tunnels.toList().filter { it.active }.mapNotNull { it.sessionUserName2 }.distinct().map { who ->
+        val parts = who.split("/")
+        val name = userinfo[parts.take(3).joinToString("/")]?.realname?.takeIf { it.isNotBlank() } ?: parts.getOrElse(2) { who }
+        if (parts.size > 3) "$name (${parts[3]})" else name
     }
 
     fun removeTunnel(tunnel: MeshTunnel) {
         tunnels.remove(tunnel)
-        parent.refreshInfo()
+        host.refreshInfo()
     }
 
     fun sendNetworkUpdate(force: Boolean) : Boolean {
-        var netinfo = getNetInfo();
+        var netinfo = getNetInfo()
         if ((force == false) && (lastNetInfo != null)) {
             var netinfostr = netinfo.toString()
             if (lastNetInfo.equals(netinfostr)) return false
@@ -595,7 +585,10 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
         val r = JSONObject()
         r.put("action", "netinfo")
         r.put("netif2", netinfo)
-        if (_webSocket != null) {_webSocket?.send(r.toString().toByteArray().toByteString()); return true }
+        if (_webSocket != null) {
+            send(r)
+            return true
+        }
         return false
     }
 
@@ -621,7 +614,7 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
         r.put("type", android.os.Build.TYPE)
         r.put("user", android.os.Build.USER)
         r.put("radioVersion", android.os.Build.getRadioVersion())
-        return r;
+        return r
     }
 
     private fun getStorageInfo() : JSONArray {
@@ -669,9 +662,9 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
     }
 
     @Suppress("UNUSED_PARAMETER")
-    fun batteryStateChanged(intent: Intent) {
+    fun batteryStateChanged() {
         // Get the battery status, if it did not chance, don't send anything to the server
-        var battState : JSONObject? = getSysBatteryInfo();
+        var battState : JSONObject? = getSysBatteryInfo()
         if (battState != null) {
             if ((lastBattState != null) &&
                     ((lastBattState?.getInt("level") == battState.getInt("level"))
@@ -679,14 +672,14 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
 
             // Battery state changed, send update to the server
             lastBattState = battState
-            if (_webSocket != null) { _webSocket?.send(battState.toString().toByteArray().toByteString()) }
+            send(battState)
         }
     }
 
     private fun getSysBatteryInfo() : JSONObject? {
         try {
             val batteryStatus: Intent? = IntentFilter(Intent.ACTION_BATTERY_CHANGED).let { ifilter ->
-                parent.applicationContext.registerReceiver(null, ifilter)
+                host.context.applicationContext.registerReceiver(null, ifilter)
             }
             val status: Int = batteryStatus?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
             val isCharging: Boolean = status == BatteryManager.BATTERY_STATUS_CHARGING
@@ -706,7 +699,7 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
                 r.put("state", "dc")
             }
             r.put("level", batteryPct)
-            return r;
+            return r
         }
         catch (e: Exception) { }
         return null
@@ -729,7 +722,6 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
     }
 
     private fun processConsoleMessage(cmdLine: String, sessionid: String, jsoncmd: JSONObject) {
-        //println("Console: $cmdLine")
 
         // Parse the incoming console command
         var splitCmd = parseArgString(cmdLine)
@@ -740,27 +732,27 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
         // Log the incoming console command to the server
         var eventArgs = JSONArray()
         eventArgs.put(cmdLine)
-        logServerEventEx(17, eventArgs, "Processing console command: $cmdLine", jsoncmd);
+        logServerEventEx(17, eventArgs, "Processing console command: $cmdLine", jsoncmd)
 
         when (cmd) {
             "help" -> {
                 // Return the list of available console commands
-                r = "Available commands: alert, battery, dial, flash, netinfo, openurl, openbrowser,\r\n  serverlog, sysinfo, storageinfo, toast, uiclose, uistate, vibrate"
+                r = "Available commands: alert, battery, dial, flash, lock, netinfo, openurl,\r\n  serverlog, storageinfo, sysinfo, toast, vibrate"
             }
             "alert" -> {
                 // Display alert message
                 if (splitCmd.size < 2) {
-                    r = "Usage:\r\n  alert \"Message\" \"Title\"";
+                    r = "Usage:\r\n  alert \"Message\" \"Title\""
                 } else if (splitCmd.size == 2) {
                     // Event to the server
                     var alertArgs = JSONArray()
                     alertArgs.put("Alert")
                     alertArgs.put(splitCmd[1])
-                    logServerEventEx(18, alertArgs, "Displaying message box, title=" + splitCmd[2] + ", message=" + splitCmd[1], jsoncmd);
+                    logServerEventEx(18, alertArgs, "Displaying message box, title=Alert, message=" + splitCmd[1], jsoncmd);
 
                     // Show the alert
-                    parent.showAlertMessage("Alert", splitCmd[1])
-                    r = "Ok";
+                    host.showAlertMessage("Alert", splitCmd[1])
+                    r = "Ok"
                 } else if (splitCmd.size > 2) {
                     // Event to the server
                     var alertArgs = JSONArray()
@@ -769,16 +761,16 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
                     logServerEventEx(18, alertArgs, "Displaying message box, title=" + splitCmd[2] + ", message=" + splitCmd[1], jsoncmd);
 
                     // Show the alert
-                    parent.showAlertMessage(splitCmd[2], splitCmd[1])
-                    r = "Ok";
+                    host.showAlertMessage(splitCmd[2], splitCmd[1])
+                    r = "Ok"
                 }
             }
             "toast" -> {
                 // Display toast message
                 if (splitCmd.size < 2) {
-                    r = "Usage:\r\n  toast \"Message\"";
+                    r = "Usage:\r\n  toast \"Message\""
                 } else if (splitCmd.size >= 2) {
-                    parent.showToastMessage(splitCmd[1])
+                    host.showToastMessage(splitCmd[1])
 
                     // Event to the server
                     var toastArgs = JSONArray()
@@ -788,12 +780,13 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
                     r = "Ok";
                 }
             }
+            "lock" -> r = if (DeviceActions.lock()) "ok" else LOCK_UNAVAILABLE
             "dial" -> {
                 if (splitCmd.size < 2) {
-                    r = "Usage:\r\n  dial [phonenumber]";
+                    r = "Usage:\r\n  dial [phonenumber]"
                 } else if (splitCmd.size >= 2) {
-                    var getintent: Intent = Intent(Intent.ACTION_VIEW, Uri.parse("tel:${splitCmd[1]}"));
-                    parent.startActivity(getintent);
+                    var getintent: Intent = Intent(Intent.ACTION_VIEW, Uri.parse("tel:${splitCmd[1]}"))
+                    host.launchActivity(getintent)
                     r = "ok"
                 }
             }
@@ -811,85 +804,36 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
             }
             "battery" -> {
                 // Battery info
-                var battState: JSONObject? = getSysBatteryInfo();
+                var battState: JSONObject? = getSysBatteryInfo()
                 if (battState == null) {
                     r = "No battery"
                 } else {
                     r = battState.toString(2)
                 }
             }
-            "openbrowser" -> {
+            "openurl", "openbrowser" -> {
                 // Open a URL
                 if (splitCmd.size < 2) {
-                    r = "Usage:\r\n  openbrowser \"url\"";
+                    r = "Usage:\r\n  openurl \"url\""
                 } else if (splitCmd.size >= 2) {
                     if (splitCmd[1].startsWith("https://") || splitCmd[1].startsWith("http://")) {
-                        if (visibleScreen == 2) {
-                            r = "Device is busy in QR code scanner"
-                        } else {
                             // Open the URL
                             try {
-                                var getintent: Intent = Intent(Intent.ACTION_VIEW, Uri.parse(splitCmd[1]));
-                                parent.startActivity(getintent);
+                                var getintent: Intent = Intent(Intent.ACTION_VIEW, Uri.parse(splitCmd[1]))
+                                host.launchActivity(getintent)
                                 r = "Ok"
                             } catch (ex: Exception) {
                                 r = "Error opening: ${splitCmd[1]}"
                             }
-                        }
                     } else {
                         r = "Url must start with http:// or https://"
                     }
-                }
-            }
-            "openurl" -> {
-                // Open a URL in the agent application
-                if (splitCmd.size < 2) {
-                    r = "Usage:\r\n  openurl \"url\"";
-                } else if (splitCmd.size >= 2) {
-                    if (splitCmd[1].startsWith("https://") || splitCmd[1].startsWith("http://")) {
-                        if (visibleScreen == 2) {
-                            r = "Device is busy in QR code scanner"
-                        } else {
-                            // Open the URL
-                            if (parent.openUrl(splitCmd[1])) {
-                                r = "Ok";
-
-                                // Event to the server
-                                var openUrlArgs = JSONArray()
-                                openUrlArgs.put(splitCmd[1])
-                                logServerEventEx(20, openUrlArgs, "Opening: ${splitCmd[1]}", jsoncmd);
-                            } else {
-                                r = "Busy";
-                            }
-                        }
-                    } else {
-                        r = "Url must start with http:// or https://"
-                    }
-                }
-            }
-            "uiclose" -> {
-                if (visibleScreen == 1) {
-                    r = "Application is at main screen"
-                } else {
-                    parent.returnToMainScreen()
-                    r = "ok"
-                }
-            }
-            "uistate" -> {
-                if (visibleScreen == 1) {
-                    r = "Application is at main screen"
-                } else if (visibleScreen == 2) {
-                    r = "Application is at QR code scanner screen"
-                } else if (visibleScreen == 3) {
-                    r = "Application is at browser screen: ${pageUrl}"
-                } else {
-                    r = "Application is in unknown screen ${visibleScreen}"
                 }
             }
             "serverlog" -> {
                 // Log an event to the server
                 if (splitCmd.size < 2) {
-                    r = "Usage:\r\n  serverlog \"event\"";
+                    r = "Usage:\r\n  serverlog \"event\""
                 } else if (splitCmd.size >= 2) {
                     logServerEvent(splitCmd[1], jsoncmd)
                     r = "ok"
@@ -898,7 +842,7 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
             "kvmstart" -> {
                 // Start remote desktop
                 if (g_ScreenCaptureService == null) {
-                    parent.startProjection()
+                    host.startProjection()
                     r = "ok"
                 } else {
                     r = "Already started"
@@ -907,7 +851,7 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
             "kvmstop" -> {
                 // Stop remote desktop
                 if (g_ScreenCaptureService != null) {
-                    parent.stopProjection()
+                    host.stopProjection()
                     r = "ok"
                 } else {
                     r = "Already stopped"
@@ -916,7 +860,7 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
             "vibrate" -> {
                 // Vibrate the device
                 if (splitCmd.size < 2) {
-                    r = "Usage:\r\n  vibrate [milliseconds]";
+                    r = "Usage:\r\n  vibrate [milliseconds]"
                 } else if (splitCmd.size >= 2) {
                     var t: Long = 0
                     try {
@@ -924,7 +868,7 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
                     } catch (e: Exception) {
                     }
                     if ((t > 0) && (t <= 10000)) {
-                        val ctx = parent.getApplicationContext()
+                        val ctx = host.context.applicationContext
                         val v: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                             (ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
                         } else {
@@ -934,7 +878,7 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
                         if (v == null) {
                             r = "Not supported"
                         } else {
-                            // Vibrate for 500 milliseconds
+                            // Vibrate for t milliseconds
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                                 v.vibrate(
                                         VibrationEffect.createOneShot(
@@ -955,10 +899,10 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
             }
             "flash" -> {
                 if (splitCmd.size < 2) {
-                    r = "Usage:\r\n  flash [milliseconds]";
+                    r = "Usage:\r\n  flash [milliseconds]"
                 } else if (splitCmd.size >= 2) {
-                    var isFlashAvailable = parent.getApplicationContext().getPackageManager()
-                            .hasSystemFeature(PackageManager.FEATURE_CAMERA_FRONT);
+                    var isFlashAvailable = host.context.applicationContext.packageManager
+                            .hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH)
                     if (!isFlashAvailable) {
                         r = "Flash not available"
                     } else {
@@ -968,13 +912,13 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
                         } catch (e: Exception) {
                         }
                         if ((t > 0) && (t <= 10000)) {
-                            var mCameraManager = parent.getApplicationContext().getSystemService(Context.CAMERA_SERVICE) as CameraManager
+                            var mCameraManager = host.context.applicationContext.getSystemService(Context.CAMERA_SERVICE) as CameraManager
                             try {
-                                var mCameraId = mCameraManager.getCameraIdList()[0];
-                                mCameraManager.setTorchMode(mCameraId, true);
+                                var mCameraId = mCameraManager.cameraIdList[0]
+                                mCameraManager.setTorchMode(mCameraId, true)
                                 thread {
                                     Thread.sleep(t)
-                                    mCameraManager.setTorchMode(mCameraId, false);
+                                    mCameraManager.setTorchMode(mCameraId, false)
                                 }
                                 r = "ok"
                             } catch (e: CameraAccessException) {
@@ -1001,7 +945,7 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
         json.put("type", "console")
         json.put("value", r)
         if (sessionid != null) { json.put("sessionid", sessionid) }
-        if (_webSocket != null) { _webSocket?.send(json.toString().toByteArray().toByteString()) }
+        send(json)
     }
 
     fun hexToByteArray(hex: String) : ByteArray {
@@ -1029,7 +973,7 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
                 if (!soptions.isNull("sessionid")) { json.put("sessionid", soptions.optString("sessionid")) }
             }
         }
-        if (_webSocket != null) { _webSocket?.send(json.toString().toByteArray().toByteString()) }
+        send(json)
     }
 
     fun logServerEventEx(id: Int, args: JSONArray?, msg: String, jsoncmd: JSONObject?) {
@@ -1049,7 +993,7 @@ class MeshAgent(parent: MainActivity, host: String, certHash: String, devGroupId
                 if (!soptions.isNull("sessionid")) { json.put("sessionid", soptions.optString("sessionid")) }
             }
         }
-        if (_webSocket != null) { _webSocket?.send(json.toString().toByteArray().toByteString()) }
+        send(json)
     }
 
 }
