@@ -43,6 +43,8 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         findViewById<View>(R.id.root).avoidBars()
         setSupportActionBar(findViewById(R.id.toolbar))
+        // The one from the manifest comes in the system's language, not in the app's. / El del manifiesto viene en el idioma del sistema, no en el de la app.
+        supportActionBar?.setTitle(R.string.app_name)
         findViewById<Button>(R.id.connectButton).setOnClickListener { if (AgentSettings.wantsConnection) MeshAgentService.disconnect(this) else connect() }
         findViewById<Button>(R.id.scanButton).setOnClickListener { scan.launch(Unit) }
         findViewById<Button>(R.id.linkButton).setOnClickListener { askForLink() }

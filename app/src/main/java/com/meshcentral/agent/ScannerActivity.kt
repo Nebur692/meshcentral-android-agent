@@ -31,6 +31,7 @@ class ScannerActivity : AppCompatActivity() {
         setContentView(R.layout.activity_scanner)
         findViewById<View>(R.id.root).avoidBars()
         setSupportActionBar(findViewById(R.id.toolbar))
+        supportActionBar?.setTitle(R.string.setup_server)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         scanner = CodeScanner(this, findViewById<CodeScannerView>(R.id.scanner))
         scanner.formats = listOf(BarcodeFormat.QR_CODE)

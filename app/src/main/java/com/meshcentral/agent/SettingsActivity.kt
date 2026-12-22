@@ -11,6 +11,7 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_settings)
         findViewById<View>(R.id.root).avoidBars()
         setSupportActionBar(findViewById(R.id.toolbar))
+        supportActionBar?.setTitle(R.string.settings)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         if (savedInstanceState == null) supportFragmentManager.beginTransaction().replace(R.id.settings, Options()).commit()
     }
