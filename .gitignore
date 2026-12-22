@@ -11,3 +11,5 @@
 local.properties
 *.jks
 *.keystore
+node_modules
+package-lock.json
