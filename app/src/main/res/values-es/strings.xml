@@ -38,6 +38,10 @@
     <string name="allow_what">Permitir: %1$s</string>
     <string name="step_control">Ver y manejar la pantalla</string>
     <string name="step_control_why">Activa «Agente para MeshCentral» en Accesibilidad.</string>
+    <string name="control_notice_title">Para qué se usa la accesibilidad</string>
+    <string name="control_notice">Agente para MeshCentral usa el servicio de accesibilidad de Android para:\n\n• Enseñar la pantalla de este dispositivo, con todo lo que haya en ella, a quien administra tu servidor MeshCentral.\n• Hacer los toques, los gestos y la escritura que llegan del servidor.\n• Mostrar las preguntas y los mensajes del servidor, y bloquear la pantalla.\n\nLo que hay en la pantalla se envía, cifrado, solo al servidor con el que emparejas este dispositivo, y solo mientras alguien está conectado. El desarrollador no recibe nada, y no se usa para nada más.\n\nPuedes desactivarlo cuando quieras en los ajustes de accesibilidad de Android.</string>
+    <string name="accept">Aceptar</string>
+    <string name="not_now">Ahora no</string>
     <string name="step_files">Archivos</string>
     <string name="step_files_why">Ver, enviar y recoger los archivos de este dispositivo.</string>
     <string name="step_notices">Notificaciones</string>

@@ -18,6 +18,7 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
  * What a person grants once so the device can be managed: one line for each thing, what it is for and whether it is done.
@@ -32,6 +33,8 @@ class SetupActivity : AppCompatActivity() {
         refresh()
     }
 
+    private var explaining = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_setup)
@@ -41,6 +44,25 @@ class SetupActivity : AppCompatActivity() {
         findViewById<View>(R.id.root).avoidBars()
         findViewById<Button>(R.id.setupDone).setOnClickListener { finish() }
         findViewById<Button>(R.id.setupRestricted).setOnClickListener { openAppDetails() }
+        if (savedInstanceState?.getBoolean(EXPLAINING) == true) explainControl()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(EXPLAINING, explaining)
+    }
+
+    /**
+     * What accessibility sees and where it goes, accepted before Android's screen opens. Only the button accepts.
+     * Qué ve la accesibilidad y a dónde va, aceptado antes de abrir la pantalla de Android. Solo acepta el botón.
+     */
+    private fun explainControl() {
+        explaining = true
+        MaterialAlertDialogBuilder(this).setTitle(R.string.control_notice_title).setMessage(R.string.control_notice)
+            .setPositiveButton(R.string.accept) { _, _ -> explaining = false; open(Settings.ACTION_ACCESSIBILITY_SETTINGS, false) }
+            .setNegativeButton(R.string.not_now) { _, _ -> explaining = false }
+            .setCancelable(false)
+            .show()
     }
 
     override fun onSupportNavigateUp(): Boolean { finish(); return true }
@@ -89,6 +111,8 @@ class SetupActivity : AppCompatActivity() {
     }
 
     companion object {
+        private const val EXPLAINING = "explaining"
+
         private fun granted(context: Context, permission: String) =
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
@@ -99,7 +123,7 @@ class SetupActivity : AppCompatActivity() {
         }
 
         private fun steps(context: Context): List<Step> = buildList {
-            add(Step(R.string.step_control, R.string.step_control_why, { controlReady(it) }) { it.open(Settings.ACTION_ACCESSIBILITY_SETTINGS, false) })
+            add(Step(R.string.step_control, R.string.step_control_why, { controlReady(it) }) { it.explainControl() })
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 add(Step(R.string.step_files, R.string.step_files_why, { Environment.isExternalStorageManager() }) { it.open(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, true) })
             } else {

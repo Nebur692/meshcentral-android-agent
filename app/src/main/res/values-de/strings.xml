@@ -38,6 +38,10 @@
     <string name="allow_what">Zulassen: %1$s</string>
     <string name="step_control">Bildschirm sehen und bedienen</string>
     <string name="step_control_why">Schalten Sie „Agent für MeshCentral“ in den Bedienungshilfen ein.</string>
+    <string name="control_notice_title">Wofür die Bedienungshilfe dient</string>
+    <string name="control_notice">Agent für MeshCentral nutzt den Bedienungshilfen-Dienst von Android, um:\n\n• den Bildschirm dieses Geräts mit allem, was darauf zu sehen ist, der Person zu zeigen, die Ihren MeshCentral-Server verwaltet.\n• die Berührungen, Gesten und Eingaben auszuführen, die vom Server kommen.\n• Fragen und Nachrichten des Servers anzuzeigen und den Bildschirm zu sperren.\n\nDer Bildschirminhalt wird verschlüsselt nur an den Server gesendet, mit dem Sie dieses Gerät koppeln, und nur solange jemand verbunden ist. Der Entwickler erhält nichts, und der Dienst wird für nichts anderes verwendet.\n\nSie können ihn jederzeit in den Bedienungshilfen von Android ausschalten.</string>
+    <string name="accept">Akzeptieren</string>
+    <string name="not_now">Nicht jetzt</string>
     <string name="step_files">Dateien</string>
     <string name="step_files_why">Dateien auf diesem Gerät ansehen, senden und abrufen.</string>
     <string name="step_notices">Benachrichtigungen</string>
