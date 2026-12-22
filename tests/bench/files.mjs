@@ -1,6 +1,6 @@
 // Files tab against the Android agent, as the web speaks it. / La pestaña Ficheros contra el agente Android, como la web.
 import WebSocket from 'ws'; import crypto from 'crypto';
-const H='mcapoco-srv', b=s=>Buffer.from(s).toString('base64'); let ck,node,bad=0;
+const H=process.env.SRV||'mcapoco-srv', b=s=>Buffer.from(s).toString('base64'); let ck,node,bad=0;
 const ok=(c,t)=>{console.log((c?'OK   ':'MAL  ')+t); if(!c)bad++;};
 const ctl=new WebSocket(`wss://${H}/control.ashx`,{headers:{'x-meshauth':b('admin')+','+b('Admin-Pass-1234')},rejectUnauthorized:false});
 ctl.on('message',d=>{const m=JSON.parse(d); if(m.action==='serverinfo')ctl.send('{"action":"authcookie"}'); else if(m.action==='authcookie'){ck=m;ctl.send('{"action":"nodes"}');}

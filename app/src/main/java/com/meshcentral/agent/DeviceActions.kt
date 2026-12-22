@@ -9,6 +9,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
@@ -25,12 +27,14 @@ object DeviceActions {
     private const val COMMAND_LIMIT = 512 * 1024
     private const val COMMAND_MINUTES = 10L
 
+    private val main = Handler(Looper.getMainLooper())
+
     /** Reads the clipboard and gives its text, or null. / Lee el portapapeles y da su texto, o null. */
     fun readClipboard(context: Context, onText: (String?) -> Unit) {
         // From Android 10 only the app with the focus may read it: the accessibility service takes it for an instant.
         // Desde Android 10 solo lo lee la app con el foco: el servicio de accesibilidad lo toma un instante.
         val service = MeshInputAccessibilityService.instance
-        if (service != null) service.withFocus { onText(clipboardText(context)) } else onText(clipboardText(context))
+        if (service != null) service.withFocus { onText(clipboardText(context)) } else main.post { onText(clipboardText(context)) }
     }
 
     private fun clipboardText(context: Context): String? {
@@ -38,9 +42,13 @@ object DeviceActions {
         return runCatching { manager.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString() }.getOrNull()
     }
 
-    fun writeClipboard(context: Context, text: String): Boolean = runCatching {
+    // On the main thread: up to Android 7 the clipboard works nowhere else.
+    // En el hilo principal: hasta Android 7 el portapapeles no funciona en otro.
+    fun writeClipboard(context: Context, text: String, onDone: (Boolean) -> Unit) {
+        main.post { onDone(runCatching {
         (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("", text))
-    }.isSuccess
+        }.isSuccess) }
+    }
 
     /** Memory and temperature. Android hides the processor load from apps. / Android oculta a las apps la carga del procesador. */
     fun usage(context: Context): JSONObject {

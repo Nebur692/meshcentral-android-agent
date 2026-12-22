@@ -420,8 +420,9 @@ class MeshAgent(val host: MeshAgentHost, hostUrl: String, certHash: String, devG
                         "setclip" -> if (rights.input) {
                             val text = json.optString("data")
                             logServerEventEx(22, JSONArray().put(text.length), "Setting clipboard content, ${text.length} byte(s)", json)
-                            val done = DeviceActions.writeClipboard(host.context, text)
-                            send(JSONObject().put("action", "msg").put("type", "setclip").put("sessionid", json.opt("sessionid")).put("success", done))
+                            DeviceActions.writeClipboard(host.context, text) { done ->
+                                send(JSONObject().put("action", "msg").put("type", "setclip").put("sessionid", json.opt("sessionid")).put("success", done))
+                            }
                         }
                         "cpuinfo" -> send(DeviceActions.usage(host.context).put("action", "msg").put("type", "cpuinfo")
                             .put("sessionid", json.opt("sessionid")).put("tag", json.opt("tag")))
