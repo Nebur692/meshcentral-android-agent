@@ -17,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
@@ -25,12 +26,16 @@ import com.google.android.material.textfield.TextInputLayout
 /** Pairs the device and shows how it is connected and who is using it. / Empareja el aparato y enseña cómo está y quién lo usa. */
 class MainActivity : AppCompatActivity() {
     private var dialog: AlertDialog? = null
+    // What is being asked, to ask it again if the screen turns. / Lo que se está preguntando, para repetirlo si gira la pantalla.
+    private var asking: String? = null
+    private var typed: String? = null
+    private var preparing = false
 
     private val scan = registerForActivityResult(ScannerActivity.Scan()) { link -> if (link != null) confirmPairing(link) }
 
     // Android 17 asks for local network access to reach a server at home. Without it, a public server still works.
     // Android 17 pide acceso a la red local para llegar a un servidor de casa. Sin él, uno público funciona igual.
-    private val askLocalNetwork = registerForActivityResult(ActivityResultContracts.RequestPermission()) { MeshAgentService.connect(this) }
+    private val askLocalNetwork = registerForActivityResult(ActivityResultContracts.RequestPermission()) { MeshAgentService.connect(this); prepare() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,7 +49,17 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.setupButton).setOnClickListener { startActivity(Intent(this, SetupActivity::class.java)) }
         findViewById<Button>(R.id.endButton).setOnClickListener { MeshAgentService.endSessions(this) }
         if (savedInstanceState == null) openedWith(intent)
+        preparing = savedInstanceState?.getBoolean("preparing") ?: false
+        savedInstanceState?.getString("asking")?.let { confirmPairing(it) }
+        savedInstanceState?.getString("typed")?.let { askForLink(it) }
         MeshAgentService.start(this)
+    }
+
+    override fun onSaveInstanceState(state: Bundle) {
+        super.onSaveInstanceState(state)
+        state.putString("asking", asking)
+        state.putString("typed", typed)
+        state.putBoolean("preparing", preparing)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -95,24 +110,37 @@ class MainActivity : AppCompatActivity() {
     private fun connect() {
         if (Build.VERSION.SDK_INT >= 37 && ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED)
             askLocalNetwork.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
-        else MeshAgentService.connect(this)
+        else { MeshAgentService.connect(this); prepare() }
     }
 
-    private fun confirmPairing(link: String) = open(MaterialAlertDialogBuilder(this)
-        .setMessage(getString(R.string.setup_message, getServerHostFromLink(link)))
-        .setNegativeButton(android.R.string.cancel, null)
-        .setPositiveButton(R.string.connect) { _, _ ->
-            AgentSettings.pair(this, link)
-            connect()
-            show()
-            if (SetupActivity.missing(this) > 0) startActivity(Intent(this, SetupActivity::class.java))
-        })
+    // What is missing, after connecting: Android asks one thing at a time. / Lo que falta, tras conectar: Android pregunta de una en una.
+    private fun prepare() {
+        if (preparing && (SetupActivity.missing(this) > 0)) startActivity(Intent(this, SetupActivity::class.java))
+        preparing = false
+    }
 
-    private fun askForLink() {
-        val field = TextInputEditText(this).apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI; imeOptions = EditorInfo.IME_ACTION_DONE; setSingleLine() }
+    private fun confirmPairing(link: String) {
+        val box = open(MaterialAlertDialogBuilder(this)
+            .setMessage(getString(R.string.setup_message, getServerHostFromLink(link)))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.connect) { _, _ ->
+                AgentSettings.pair(this, link)
+                preparing = true
+                connect()
+                show()
+            })
+        asking = link
+        box.setOnDismissListener { if (!isChangingConfigurations) asking = null }
+    }
+
+    private fun askForLink(before: String = "") {
+        val field = TextInputEditText(this).apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI; imeOptions = EditorInfo.IME_ACTION_DONE; setSingleLine(); setText(before) }
         val box = TextInputLayout(this).apply { hint = "mc://…"; addView(field); val side = (24 * resources.displayMetrics.density).toInt(); setPadding(side, side / 3, side, 0) }
         val asked = open(MaterialAlertDialogBuilder(this).setTitle(R.string.server_pairing_link).setView(box)
             .setNegativeButton(android.R.string.cancel, null).setPositiveButton(android.R.string.ok, null))
+        typed = before
+        field.doAfterTextChanged { typed = it.toString() }
+        asked.setOnDismissListener { if (!isChangingConfigurations) typed = null }
         // Stays open on a mistake, with what was typed. / Con un error sigue abierto, con lo escrito.
         asked.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val link = field.text.toString().trim()

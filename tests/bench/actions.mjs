@@ -10,8 +10,11 @@ async function login(user, pass) {
   s.send = (o) => s.ws.send(JSON.stringify(o));
   s.until = async (f, ms = 8000) => { const end = Date.now() + ms; for (;;) { const i = s.got.findIndex(f); if (i >= 0) return s.got.splice(i, 1)[0]; if (Date.now() > end) return null; await wait(30); } };
   await s.until((m) => m.action === 'serverinfo'); s.send({ action: 'authcookie' }); s.ck = await s.until((m) => m.action === 'authcookie');
-  s.send({ action: 'nodes' }); const n = await s.until((m) => m.action === 'nodes');
-  for (const g in n?.nodes || {}) for (const x of n.nodes[g]) if ((!process.env.DEV || x.name.includes(process.env.DEV)) && x.agent?.id === 14 && (x.conn & 1)) s.node = { ...x, meshid: g };
+  for (let i = 0; i < 30 && !s.node; i++) {
+    if (i) { if (i === 1) console.log("waiting for the device to connect"); await wait(1000); }
+    s.send({ action: "nodes" }); const n = await s.until((m) => m.action === "nodes");
+    for (const g in n?.nodes || {}) for (const x of n.nodes[g]) if ((!process.env.DEV || x.name.includes(process.env.DEV)) && x.agent?.id === 14 && (x.conn & 1)) s.node = { ...x, meshid: g };
+  }
   return s;
 }
 async function tunnel(s, p, options) {

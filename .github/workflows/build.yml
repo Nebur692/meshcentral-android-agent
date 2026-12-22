@@ -21,6 +21,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - run: chmod +x gradlew
       - uses: gradle/actions/setup-gradle@v5
       - name: Build
         run: sh ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --no-daemon

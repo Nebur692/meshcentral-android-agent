@@ -8,14 +8,14 @@ const H = process.env.SRV || 'mcapoco-srv';
 const b = (s) => Buffer.from(s).toString('base64');
 const ctl = new WebSocket(`wss://${H}/control.ashx`, { headers: { 'x-meshauth': b('admin') + ',' + b('Admin-Pass-1234') }, rejectUnauthorized: false });
 const log = (...a) => console.log(new Date().toISOString().slice(11, 23), ...a);
-let cookie, node;
+let cookie, node, tries = 0;
 ctl.on('message', (d) => {
   const m = JSON.parse(d);
   if (m.action === 'serverinfo') ctl.send(JSON.stringify({ action: 'authcookie' }));
   else if (m.action === 'authcookie') { cookie = m; ctl.send(JSON.stringify({ action: 'nodes' })); }
   else if (m.action === 'nodes') {
     for (const g in m.nodes) for (const n of m.nodes[g]) if (n.agent && (!process.env.DEV || n.name.includes(process.env.DEV)) && n.agent.id === 14 && (n.conn & 1)) { node = n; node.meshid = g; }
-    if (!node) { log('NO ANDROID NODE'); process.exit(2); }
+    if (!node) { if (++tries > 30) { log("NO ANDROID NODE"); process.exit(2); } setTimeout(() => ctl.send(JSON.stringify({ action: "nodes" })), 1000); return; }
     log('android node', node.name, node._id, 'conn', node.conn);
     if (process.env.CONSENT) { ctl.send(JSON.stringify({ action: 'editmesh', meshid: node.meshid, consent: Number(process.env.CONSENT) })); setTimeout(desktop, 1500); } else desktop();
   }

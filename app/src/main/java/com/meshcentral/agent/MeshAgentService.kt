@@ -38,14 +38,16 @@ class MeshAgentService : Service(), MeshAgentHost {
         override fun onReceive(context: Context, intent: Intent) { meshAgent?.batteryStateChanged() }
     }
 
-    // A socket does not survive a change of network: a new one, at once. / Un socket no sobrevive a un cambio de red: uno nuevo, ya.
+    // A socket belongs to its network: with another one, a new socket, unless someone is in a session, which goes on while
+    // the old line lives. / Un socket es de su red: con otra, un socket nuevo, salvo que haya alguien en una sesión, que sigue
+    // mientras viva la línea vieja.
     private val networks = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(available: Network) {
             main.post {
                 val changed = (network != null) && (network != available)
                 network = available
                 backoff.reset()
-                if (changed) drop()
+                if (changed && meshAgent?.people().isNullOrEmpty()) drop()
                 connect()
             }
         }
