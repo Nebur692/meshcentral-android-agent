@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: '22'
       - name: Build
-        run: sh ./gradlew -q :app:assembleDebug --no-daemon
+        run: sh ./gradlew -q :app:assembleRelease --no-daemon # what people install / lo que se instala
       - name: Throwaway MeshCentral
         run: |
           (cd tests/bench && npm install --no-save --silent ws@8.18.0)
@@ -47,4 +47,4 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: SRV=localhost:18443 bash tests/bench/device.sh app/build/outputs/apk/debug/app-debug.apk
+          script: SRV=localhost:18443 bash tests/bench/device.sh app/build/outputs/apk/release/app-release.apk
