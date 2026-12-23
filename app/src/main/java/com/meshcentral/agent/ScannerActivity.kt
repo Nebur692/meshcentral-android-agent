@@ -5,9 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.util.Log
 import android.view.View
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -35,15 +33,17 @@ class ScannerActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         scanner = CodeScanner(this, findViewById<CodeScannerView>(R.id.scanner))
         scanner.formats = listOf(BarcodeFormat.QR_CODE)
-        scanner.setErrorCallback { error -> Log.e("ScannerActivity", "Camera failed", error); runOnUiThread { cameraFailed() } }
+        scanner.setErrorCallback { error -> runOnUiThread { cameraFailed(error) } }
         scanner.setDecodeCallback { result ->
             runOnUiThread {
                 if (isMeshServerLinkValid(result.text)) {
                     setResult(RESULT_OK, Intent().putExtra(LINK, result.text))
                     finish()
                 } else {
-                    Toast.makeText(this, R.string.invalid_qrcode, Toast.LENGTH_LONG).show()
-                    preview()
+                    val key = "emparejar/darse-de-alta/dato-invalido"
+                    Faults.report(key)
+                    MaterialAlertDialogBuilder(this).setMessage(Faults.text(this, key, getString(R.string.invalid_qrcode)))
+                        .setPositiveButton(android.R.string.ok, null).setOnDismissListener { if (!isFinishing && !isDestroyed) preview() }.show()
                 }
             }
         }
@@ -58,12 +58,14 @@ class ScannerActivity : AppCompatActivity() {
     override fun onPause() { scanner.releaseResources(); super.onPause() }
 
     private fun preview() {
-        try { scanner.startPreview() } catch (e: RuntimeException) { Log.e("ScannerActivity", "Camera failed", e); cameraFailed() }
+        try { scanner.startPreview() } catch (e: RuntimeException) { cameraFailed(e) }
     }
 
-    private fun cameraFailed() {
+    private fun cameraFailed(error: Throwable) {
         if (isFinishing || isDestroyed) return
-        MaterialAlertDialogBuilder(this).setTitle(R.string.camera_unavailable).setMessage(R.string.camera_unavailable_message)
+        val key = "emparejar/darse-de-alta/dispositivo-mudo"
+        Faults.report(key, error)
+        MaterialAlertDialogBuilder(this).setTitle(R.string.camera_unavailable).setMessage(Faults.text(this, key, getString(R.string.camera_unavailable_message)))
             .setPositiveButton(R.string.retry) { _, _ -> preview() }
             .setNegativeButton(android.R.string.cancel) { _, _ -> finish() }
             .setOnCancelListener { finish() }.show()

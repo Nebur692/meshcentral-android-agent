@@ -1,0 +1,4 @@
+<resources>
+    <!-- From Android 8.1 on its buttons can be dark, and it matches the screen. / Desde Android 8.1 sus botones pueden ser oscuros, y va a juego. -->
+    <color name="navigation_bar">@color/background</color>
+</resources>

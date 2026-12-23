@@ -39,7 +39,7 @@
     <string name="step_control">Bildschirm sehen und bedienen</string>
     <string name="step_control_why">Schalten Sie „Agent für MeshCentral“ in den Bedienungshilfen ein.</string>
     <string name="control_notice_title">Wofür die Bedienungshilfe dient</string>
-    <string name="control_notice">Agent für MeshCentral nutzt den Bedienungshilfen-Dienst von Android, um:\n\n• den Bildschirm dieses Geräts mit allem, was darauf zu sehen ist, der Person zu zeigen, die Ihren MeshCentral-Server verwaltet.\n• die Berührungen, Gesten und Eingaben auszuführen, die vom Server kommen.\n• Fragen und Nachrichten des Servers anzuzeigen und den Bildschirm zu sperren.\n\nDer Bildschirminhalt wird verschlüsselt nur an den Server gesendet, mit dem Sie dieses Gerät koppeln, und nur solange jemand verbunden ist. Der Entwickler erhält nichts, und der Dienst wird für nichts anderes verwendet.\n\nSie können ihn jederzeit in den Bedienungshilfen von Android ausschalten.</string>
+    <string name="control_notice">Agent für MeshCentral nutzt den Bedienungshilfen-Dienst von Android, um:\n\n• den Bildschirm dieses Geräts mit allem, was darauf zu sehen ist, der Person zu zeigen, die Ihren MeshCentral-Server verwaltet.\n• die Berührungen, Gesten und Eingaben auszuführen, die vom Server kommen.\n• Fragen und Nachrichten des Servers anzuzeigen und den Bildschirm zu sperren.\n\nDer Bildschirminhalt wird verschlüsselt nur an den Server gesendet, mit dem Sie dieses Gerät koppeln, und nur solange jemand verbunden ist. Nichts davon erreicht den Entwickler, und der Dienst wird für nichts anderes verwendet.\n\nSie können ihn jederzeit in den Bedienungshilfen von Android ausschalten.</string>
     <string name="accept">Akzeptieren</string>
     <string name="not_now">Nicht jetzt</string>
     <string name="step_files">Dateien</string>
@@ -68,4 +68,18 @@
     <string name="prepare">Vorbereiten</string>
     <string name="step_xiaomi">Selbst starten</string>
     <string name="step_xiaomi_why">Schalten Sie „Agent für MeshCentral“ unter Autostart ein, damit sich die App beim Einschalten verbindet.</string>
+    <string name="fault_code">Burburito-Code: %1$s</string>
+    <string name="fault_dns">Die Adresse des Servers wurde nicht gefunden. Prüfe die Verbindung dieses Geräts. Die App versucht es von selbst weiter.</string>
+    <string name="fault_timeout">Der Server antwortet nicht. Prüfe, ob er läuft und ob dieses Gerät eine Verbindung hat. Die App versucht es von selbst weiter.</string>
+    <string name="fault_tls">Es kann keine sichere Verbindung zum Server aufgebaut werden. Wer ihn verwaltet, sollte Port und Zertifikat prüfen.</string>
+    <string name="fault_unreachable">Der Server ist nicht erreichbar. Prüfe die Verbindung dieses Geräts und ob der Server läuft. Die App versucht es von selbst weiter.</string>
+    <string name="fault_cut">Die Verbindung bricht ab, bevor sie steht. Du musst nichts tun: Die App versucht es von selbst weiter.</string>
+    <string name="fault_answer">Der Server antwortet, lässt aber keine Agenten verbinden. Wer ihn verwaltet, sollte den Proxy prüfen.</string>
+    <string name="fault_refused">Der Server nimmt dieses Gerät nicht an. Vielleicht wurde seine Gruppe gelöscht: Koppele das Gerät erneut.</string>
+    <string name="fault_unreadable">Die Antwort des Servers ist nicht verständlich. Die App versucht es von selbst weiter.</string>
+    <string name="fault_other_server">Das ist nicht der Server, mit dem dieses Gerät gekoppelt wurde, deshalb verbindet es sich nicht. Wurde der Server neu installiert, entferne ihn im Menü und koppele das Gerät erneut.</string>
+    <string name="fault_identity">Android gibt den Schlüssel dieses Geräts nicht frei. Starte das Gerät neu, falls es so bleibt.</string>
+    <string name="error_reports">Fehlerberichte senden</string>
+    <string name="error_reports_what">Wenn etwas fehlschlägt, erhält der Entwickler den Code, Modell und Android-Version des Geräts und die Stelle in der App. Nie deinen Bildschirm, deine Dateien, deine Nachrichten oder deinen Server.</string>
+    <string name="error_reports_notice">Wenn etwas fehlschlägt, sendet die App dem Entwickler einen technischen Bericht ohne deine Daten. Du kannst das in den Einstellungen abschalten.</string>
 </resources>

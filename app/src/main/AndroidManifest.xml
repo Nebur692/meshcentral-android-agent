@@ -31,6 +31,7 @@
     </queries>
 
     <application
+        android:name=".AgentApplication"
         android:allowBackup="false"
         android:requestLegacyExternalStorage="true"
         android:icon="@mipmap/ic_launcher"

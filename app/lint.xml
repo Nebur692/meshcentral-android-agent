@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- The error reports only start from Android 8 (Faults.kt). / Los informes de errores solo arrancan desde Android 8 (Faults.kt). -->
+    <issue id="NewApi">
+        <ignore path="src/main/java/es/com/mdm/errores" />
+    </issue>
+</lint>

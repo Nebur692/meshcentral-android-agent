@@ -69,7 +69,7 @@ class MeshAgentService : Service(), MeshAgentHost {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         AgentSettings.load(this)
         when (intent?.action) {
-            CONNECT -> AgentSettings.pause(this, false)
+            CONNECT -> { AgentSettings.pause(this, false); connectionFault = null; backoff.reset() }
             DISCONNECT -> AgentSettings.pause(this, true)
             END_SESSIONS -> meshAgent?.tunnels?.toList()?.forEach { it.Stop() }
         }
@@ -103,7 +103,14 @@ class MeshAgentService : Service(), MeshAgentHost {
         val hash = getServerHashFromLink(link)
         val group = getDevGroupFromLink(link)
         if ((host == null) || (hash == null) || (group == null)) return
-        if (!AgentCertificateManager.ensureAgentCertificate(this)) { main.postDelayed(retry, backoff.next()); return }
+        AgentCertificateManager.ensureAgentCertificate(this)?.let { error ->
+            val key = "conexion/verificar-identidad/dependencia-caida"
+            if (connectionFault != key) Faults.report(key, error)
+            connectionFault = key
+            main.postDelayed(retry, backoff.next())
+            changed()
+            return
+        }
         meshAgent = MeshAgent(this, host, hash, group, link).also { it.Start() }
         changed()
     }

@@ -33,6 +33,7 @@ class FileProtocol(
     private val sendText: (String) -> Unit,
     private val logEvent: (id: Int, args: JSONArray, msg: String) -> Unit,
     private val queued: () -> Long,
+    private val onFault: (key: String, message: String, error: Exception?) -> Unit = { _, _, _ -> },
     // Slow work (transfers, searches, zip) runs here, one at a time. / Lo lento va aquí, de uno en uno.
     private val worker: ExecutorService = Executors.newSingleThreadExecutor(),
 ) {
@@ -57,7 +58,7 @@ class FileProtocol(
             if (bytes[0].toInt() == 0) { out.write(bytes.toByteArray(), 1, bytes.size - 1); uploadSize += bytes.size - 1 }
             else { out.write(bytes.toByteArray()); uploadSize += bytes.size }
         } catch (e: Exception) {
-            Log.w(logTag, "Upload write failed", e)
+            onFault("archivos/subir/permisos-fichero", CANNOT_WRITE, e)
             closeUpload(delete = true)
             sendJson(JSONObject().put("action", "uploaderror").put("reqid", uploadReqId))
             return true
@@ -125,7 +126,7 @@ class FileProtocol(
                     }
                 }
             } catch (e: Exception) {
-                Log.w(logTag, "Transfer failed", e)
+                onFault("archivos/descargar/permisos-fichero", CANNOT_READ, e)
             }
             onDone()
         }
@@ -163,6 +164,7 @@ class FileProtocol(
         for (i in 0 until names.length()) {
             val target = File(path, names.optString(i))
             val count = if (recursive) countAndDelete(target) else if (target.delete()) 1 else 0
+            if (target.exists()) onFault("archivos/limpiar/permisos-fichero", "Android does not let this file be deleted.", null)
             when {
                 count == 1 && !recursive -> logEvent(45, args(target.path), "Delete: \"${target.path}\"")
                 recursive -> logEvent(46, args(target.path, count), "Delete recursive: \"${target.path}\", $count element(s) removed")
@@ -193,7 +195,7 @@ class FileProtocol(
                 sc.copyRecursively(ds, overwrite = true)
                 if (move) sc.deleteRecursively()
             } catch (e: Exception) {
-                Log.w(logTag, "Copy/move failed: ${sc.path}", e)
+                onFault("archivos/copiar-archivos/permisos-fichero", "The file could not be copied or moved.", e)
             }
         }
     }
@@ -224,7 +226,7 @@ class FileProtocol(
             download = null
             val file = File(cmd.optString("path").let { if (it.startsWith("/")) it else "/$it" })
             logEvent(49, args(file.path), "Download: \"${file.path}\"")
-            val stream = runCatching { FileInputStream(file) }.getOrNull()
+            val stream = try { FileInputStream(file) } catch (e: java.io.IOException) { onFault("archivos/descargar/permisos-fichero", CANNOT_READ, e); null }
             if (stream == null) { sendJson(JSONObject().put("action", "download").put("sub", "cancel").put("id", id)); return }
             download = Download(id, stream)
             sendJson(JSONObject().put("action", "download").put("sub", "start").put("id", id))
@@ -260,6 +262,7 @@ class FileProtocol(
         try {
             uploadStream = FileOutputStream(file, cmd.optBoolean("append"))
         } catch (e: Exception) {
+            onFault("archivos/subir/permisos-fichero", CANNOT_WRITE, e)
             sendJson(JSONObject().put("action", "uploaderror").put("reqid", cmd.opt("reqid")))
             return
         }
@@ -300,7 +303,7 @@ class FileProtocol(
                 }
                 if (zipCancelled) out.delete()
             } catch (e: Exception) {
-                Log.w(logTag, "Zip failed", e)
+                onFault("archivos/comprimir/dato-corrupto", "The files could not be zipped.", e)
                 out.delete()
             }
             zipRunning = false
@@ -327,7 +330,8 @@ class FileProtocol(
                 sendJson(JSONObject().put("action", "dialogmessage").put("msg", JSONObject.NULL))
                 sendJson(JSONObject().put("action", "refresh"))
             } catch (e: Exception) {
-                sendJson(JSONObject().put("action", "dialogmessage").put("msg", "unziperror").put("error", e.message ?: "error"))
+                onFault("archivos/comprimir/dato-corrupto", "The file could not be unzipped.", e)
+                sendJson(JSONObject().put("action", "dialogmessage").put("msg", "unziperror").put("error", Faults.console("archivos/comprimir/dato-corrupto", "The file could not be unzipped.")))
             }
         }
     }
@@ -344,6 +348,8 @@ class FileProtocol(
         .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(ms))
 
     companion object {
+        private const val CANNOT_WRITE = "The file cannot be written there: no space, or files access is off on the device."
+        private const val CANNOT_READ = "The file cannot be read: it is gone, or files access is off on the device."
 
         fun globToRegex(glob: String): Regex = Regex(
             glob.split('*').joinToString(".*") { part -> part.split('?').joinToString(".") { Regex.escape(it) } },

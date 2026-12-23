@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.MeshCentralAgent" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorOnPrimary">@color/on_primary</item>
@@ -20,6 +20,7 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@color/navigation_bar</item>
         <item name="android:windowLightStatusBar">@bool/light</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/light</item>
     </style>
     <!-- Only a dialog, or nothing, is seen of these screens. / De estas pantallas solo se ve un diálogo, o nada. -->
     <style name="Theme.MeshCentralAgent.Unseen">

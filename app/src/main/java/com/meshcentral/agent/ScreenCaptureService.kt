@@ -14,9 +14,7 @@ import android.graphics.Matrix
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
-import android.media.Image.Plane
 import android.media.ImageReader
-import android.media.ImageReader.OnImageAvailableListener
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Build
@@ -33,6 +31,7 @@ import okio.ByteString
 import okio.ByteString.Companion.toByteString
 import org.json.JSONObject
 import java.io.*
+import java.nio.IntBuffer
 
 
 class ScreenCaptureService : Service() {
@@ -60,26 +59,31 @@ class ScreenCaptureService : Service() {
     private var oldcrcs : IntArray? = null
     private var newcrcs : IntArray? = null
 
-    // Sends what changed in a frame, wherever it came from. / Manda lo que cambió en un fotograma, venga de donde venga.
+    // Sends what changed in a frame, wherever it came from. A projected one may be wider than the screen: its rows are padded.
+    // Manda lo que cambió en una imagen, venga de donde venga. La de la proyección puede ser más ancha que la pantalla: sus filas llevan relleno.
     private fun processFrame(frame: Bitmap) {
         var bitmap = frame
-        // Resize the bitmap if needed
+        width = mWidth
+        height = mHeight
         if (g_desktop_scalingLevel != 1024) {
-            val newWidth = (mWidth * g_desktop_scalingLevel) / 1024
-            val newHeight = (mHeight * g_desktop_scalingLevel) / 1024
-            bitmap = getResizedBitmap(bitmap, newWidth, newHeight)!!
+            val newWidth = ((mWidth * g_desktop_scalingLevel) / 1024).coerceAtLeast(1)
+            val newHeight = ((mHeight * g_desktop_scalingLevel) / 1024).coerceAtLeast(1)
+            val matrix = Matrix().apply { setScale(newWidth.toFloat() / mWidth, newHeight.toFloat() / mHeight) }
+            bitmap = Bitmap.createBitmap(frame, 0, 0, mWidth, mHeight, matrix, true)
+            width = minOf(newWidth, bitmap.width)
+            height = minOf(newHeight, bitmap.height)
         }
 
         // Setup or update the CRC buffer and tile information.
-        val wt = (bitmap.width / 64)
-        val ht = (bitmap.height / 64)
+        val wt = (width / 64)
+        val ht = (height / 64)
         if ((tilesFullWide != wt) || (tilesFullHigh != ht)) {
             tilesWide = wt
             tilesHigh = ht
             tilesFullWide = tilesWide
             tilesFullHigh = tilesHigh
-            tilesRemainingWidth = (bitmap.width % 64)
-            tilesRemainingHeight = (bitmap.height % 64)
+            tilesRemainingWidth = (width % 64)
+            tilesRemainingHeight = (height % 64)
             if (tilesRemainingWidth != 0) { tilesWide++ }
             if (tilesRemainingHeight != 0) { tilesHigh++ }
             tilesCount = (tilesWide * tilesHigh)
@@ -97,11 +101,12 @@ class ScreenCaptureService : Service() {
                 changedTiles++
             }
         }
+        still = if (changedTiles > 0) 0 else still + 1
         if (changedTiles > 0) {
             // If 85% of the all tiles have changed, send the entire screen
             if ((changedTiles * 100) >= (tilesCount * 85))
             {
-                sendEntireImage(bitmap)
+                sendSubImage(bitmap, 0, 0, width, height)
                 for (i in 0 until tilesCount) {
                     oldcrcs!![i] = newcrcs!![i]
                 }
@@ -136,40 +141,48 @@ class ScreenCaptureService : Service() {
         if (bitmap !== frame) bitmap.recycle()
     }
 
-    private inner class ImageAvailableListener : OnImageAvailableListener {
+    // The image a projection is read into, one for them all. / La imagen en que se lee una proyección, una para todas.
+    private var projected: Bitmap? = null
+    private var lastFrame = 0L
+    private var frameWaiting = false
+    private val waitingFrame = Runnable { frameWaiting = false; readFrame() }
 
-        override fun onImageAvailable(reader: ImageReader) {
-            if (meshAgent == null) {
-                stopProjection()
-                return
-            }
-
-            var bitmap: Bitmap? = null
-            var image: android.media.Image? = null
-            if (mImageReader == null) return
-
-            try {
-                image = mImageReader!!.acquireLatestImage()
-                // Skip this image if null or websocket push-back is high
-                if ((image != null) && (checkDesktopTunnelPushback() < 65535) && (meshAgent?.tunnels?.getOrNull(0) != null)) {
-                    val planes: Array<Plane> = image.getPlanes()
-                    val buffer = planes[0].buffer
-                    val pixelStride = planes[0].pixelStride
-                    val rowStride = planes[0].rowStride
-                    val rowPadding = rowStride - pixelStride * mWidth
-
-                    // Create the bitmap
-                    bitmap = Bitmap.createBitmap(mWidth + rowPadding / pixelStride, mHeight, Bitmap.Config.ARGB_8888)
-                    bitmap.copyPixelsFromBuffer(buffer)
-
-                    processFrame(bitmap)
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-            bitmap?.recycle()
-            if (image != null) { image.close() }
+    // As often as the viewer asks, and never past a full line: the one that waits is read later, so the last one always arrives.
+    // Tan a menudo como pide quien mira, y nunca con la línea llena: la que espera se lee después, así la última siempre llega.
+    private fun readFrame() {
+        if (meshAgent == null) { stopProjection(); return }
+        val reader = mImageReader ?: return
+        val now = SystemClock.elapsedRealtime()
+        val wait = if (checkDesktopTunnelPushback() >= 65535) 50L else lastFrame + g_desktop_frameRateLimiter.coerceIn(0, 5_000) - now
+        if (wait > 0) {
+            if (!frameWaiting) { frameWaiting = true; mHandler?.postDelayed(waitingFrame, wait) }
+            return
         }
+        lastFrame = now
+        try {
+            reader.acquireLatestImage()?.use { image ->
+                if ((image.width != mWidth) || (image.height != mHeight)) return@use // From before a turn. / De antes de un giro.
+                val plane = image.planes[0]
+                val wide = plane.rowStride / plane.pixelStride
+                val bitmap = projected?.takeIf { (it.width == wide) && (it.height == mHeight) }
+                    ?: Bitmap.createBitmap(wide, mHeight, Bitmap.Config.ARGB_8888).also { projected = it }
+                bitmap.copyPixelsFromBuffer(plane.buffer)
+                processFrame(bitmap)
+            }
+        } catch (e: Exception) { frameFailed(e) }
+    }
+
+    // Once for each session: it would repeat with every frame. / Una vez por sesión: se repetiría con cada imagen.
+    private var faultTold = false
+    private fun frameFailed(error: Exception) {
+        if (faultTold) return
+        faultTold = true
+        tellDesktops("pantalla/ver-pantalla/estado-imposible", "The screen could not be read.", error)
+    }
+
+    private fun tellDesktops(key: String, message: String, error: Exception?) {
+        Faults.report(key, error)
+        sendAgentConsole(Faults.console(key, message))
     }
 
     private fun sendSubBitmapRow(bm: Bitmap, x : Int, y : Int, w : Int) {
@@ -196,31 +209,18 @@ class ScreenCaptureService : Service() {
         sendSubImage(bm, x * 64, y * 64, w * 64, h * 64)
     }
 
-    private fun Adler32(n : Int, state: Int) : Int {
-        var a = state shr 16
-        var b = state and 0xFFFF
-        a = (a + n) % 65521
-        b = (b + a) % 65521
-        return (b shl 16) + a
-    }
+    // The frame's pixels as they are, in one array for them all: asking the bitmap for them converts every colour.
+    // Los píxeles de la imagen tal cual, en una matriz para todas: pedírselos al mapa de bits convierte cada color.
+    private var pixels = IntArray(0)
+    private var width = 0
+    private var height = 0
 
-    // Compute all CRC's
     private fun computeAllCRCs(bm: Bitmap) {
-        // Clear all CRC's
-        for (i in 0 until tilesCount) { newcrcs!![i] = 1 }
-
-        // Compute all of the CRC's
+        val stride = bm.rowBytes / 4
+        if (pixels.size < stride * bm.height) pixels = IntArray(stride * bm.height)
+        bm.copyPixelsToBuffer(IntBuffer.wrap(pixels))
         for (y in 0 until tilesHigh) {
-            var h : Int = 64
-            if (((y * 64) + 64) > bm.height) { h = (bm.height - (y * 64)) }
-            for (x in 0 until tilesWide) {
-                var w : Int = 64
-                if (((x * 64) + 64) > bm.width) { w = (bm.width - (x * 64)) }
-                val t = (y * tilesWide) + x
-                val pixels = IntArray(w * h)
-                bm.getPixels(pixels, 0, w, x * 64, y * 64, w, h)
-                for (i in 0 until pixels.size) { newcrcs!![t] = Adler32(pixels[i], newcrcs!![t]) }
-            }
+            hashStrip(pixels, y * TILE * stride, stride, width, minOf(TILE, height - y * TILE), newcrcs!!, y * tilesWide)
         }
     }
 
@@ -228,10 +228,11 @@ class ScreenCaptureService : Service() {
     private fun sendSubImage(bm: Bitmap, x: Int, y: Int, w: Int, h :Int) {
         var ww = w
         var hh = h
-        if (x + w > bm.width) { ww = (bm.width - x) }
-        if (y + h > bm.height) { hh = (bm.height - y) }
+        if (x + w > width) { ww = (width - x) }
+        if (y + h > height) { hh = (height - y) }
         // Extract the sub bitmap if needed
-        val cropedBitmap: Bitmap = Bitmap.createBitmap(bm, x, y, ww, hh)
+        val whole = (ww == bm.width) && (hh == bm.height)
+        val cropedBitmap: Bitmap = if (whole) bm else Bitmap.createBitmap(bm, x, y, ww, hh)
         // Write bitmap to a memory and build a jumbo command
         var bytesOut = ByteArrayOutputStream()
         var dos = DataOutputStream(bytesOut)
@@ -254,7 +255,7 @@ class ScreenCaptureService : Service() {
         } else { // JPEG (Default)
             cropedBitmap.compress(Bitmap.CompressFormat.JPEG, g_desktop_compressionLevel, dos)
         }
-        cropedBitmap.recycle()
+        if (!whole) cropedBitmap.recycle()
         var data = bytesOut.toByteArray()
         var cmdSize : Int = (data.size - 8)
         data[4] = (cmdSize shr 24).toByte()
@@ -262,51 +263,6 @@ class ScreenCaptureService : Service() {
         data[6] = (cmdSize shr 8).toByte()
         data[7] = (cmdSize).toByte()
         sendDesktopTunnelData(data.toByteString()) // Send the data to all remote desktop tunnels
-    }
-
-    private fun sendEntireImage(bm: Bitmap) {
-        // Write bitmap to a memory and build a jumbo command
-        var bytesOut = ByteArrayOutputStream()
-        var dos = DataOutputStream(bytesOut)
-        dos.writeShort(27) // Jumbo command
-        dos.writeShort(8) // Jumbo command size
-        dos.writeInt(0) // Next command size (0 for now)
-        dos.writeShort(3) // Image command
-        dos.writeShort(0) // Image command size, 0 since jumbo is used
-        dos.writeShort(0) // X
-        dos.writeShort(0) // Y
-        if (g_desktop_imageType == 4) { // WebP
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                bm.compress(Bitmap.CompressFormat.WEBP_LOSSY, g_desktop_compressionLevel, dos)
-            } else {
-                @Suppress("DEPRECATION")
-                bm.compress(Bitmap.CompressFormat.WEBP, g_desktop_compressionLevel, dos)
-            }
-        } else if (g_desktop_imageType == 2) { // PNG
-            bm.compress(Bitmap.CompressFormat.PNG, g_desktop_compressionLevel, dos)
-        } else { // JPEG (Default)
-            bm.compress(Bitmap.CompressFormat.JPEG, g_desktop_compressionLevel, dos)
-        }
-        var data = bytesOut.toByteArray()
-        var cmdSize : Int = (data.size - 8)
-        data[4] = (cmdSize shr 24).toByte()
-        data[5] = (cmdSize shr 16).toByte()
-        data[6] = (cmdSize shr 8).toByte()
-        data[7] = (cmdSize).toByte()
-        sendDesktopTunnelData(data.toByteString()) // Send the data to all remote desktop tunnels
-    }
-
-    // Resize a bitmap
-    private fun getResizedBitmap(bm: Bitmap, newWidth: Int, newHeight: Int): Bitmap? {
-        val width = bm.width
-        val height = bm.height
-        val scaleWidth = newWidth.toFloat() / width
-        val scaleHeight = newHeight.toFloat() / height
-        val matrix = Matrix()
-        matrix.postScale(scaleWidth, scaleHeight)
-        val resizedBitmap = Bitmap.createBitmap(bm, 0, 0, width, height, matrix, false)
-        bm.recycle()
-        return resizedBitmap
     }
 
     // The screen turned, by hand or because an app asked. / La pantalla ha girado, a mano o porque lo pide una app.
@@ -397,11 +353,12 @@ class ScreenCaptureService : Service() {
     private fun startProjection(resultCode: Int, data: Intent?) {
         val mpManager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         if (mMediaProjection == null) {
+            var failure: Exception? = null
             try {
                 mMediaProjection = mpManager.getMediaProjection(resultCode, data!!)
-            } catch (ex: Exception) {
-                // Unable to get the projection manager.
-                // TODO: Deal with this situation nicely.
+            } catch (e: Exception) {
+                Log.w(TAG, "No projection", e)
+                failure = e
             }
             if (mMediaProjection != null) {
                 projectionStopped = false
@@ -416,6 +373,11 @@ class ScreenCaptureService : Service() {
                 g_ScreenCaptureService = this
                 updateTunnelDisplaySize()
                 sendAgentConsole("Started display sharing")
+            } else {
+                tellDesktops("pantalla/ver-pantalla/no-autorizado", "Android does not give the screen. Open the desktop again.", failure)
+                closeDesktopTunnels()
+                cancelNotification()
+                stopSelf()
             }
         }
     }
@@ -444,6 +406,7 @@ class ScreenCaptureService : Service() {
         if (service == null) { cleanupAfterProjectionStop(true); return } // Turned off. / La han desactivado.
         if (checkDesktopTunnelPushback() >= 65535) { nextScreenshot(100); return }
         val started = SystemClock.elapsedRealtime()
+        lastFrame = started
         service.takeScreenshot(Display.DEFAULT_DISPLAY, { r -> mHandler?.post(r) }, object : AccessibilityService.TakeScreenshotCallback {
             override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
                 try {
@@ -453,20 +416,43 @@ class ScreenCaptureService : Service() {
                         hardware.recycle()
                         sendScreenshot(full)
                     }
-                } catch (e: Exception) {
-                    Log.w(TAG, "Screenshot failed", e)
-                }
-                nextScreenshot(SCREENSHOT_INTERVAL_MS - (SystemClock.elapsedRealtime() - started))
+                    refused = 0
+                } catch (e: Exception) { frameFailed(e) }
+                nextScreenshot((if (still < STILL_AFTER) SCREENSHOT_INTERVAL_MS else STILL_INTERVAL_MS) - (SystemClock.elapsedRealtime() - started))
             }
 
             override fun onFailure(errorCode: Int) {
+                if ((errorCode != AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT) && (++refused == 5)) {
+                    Faults.report("pantalla/ver-pantalla/dispositivo-mudo", null, errorCode)
+                    sendAgentConsole(Faults.console("pantalla/ver-pantalla/dispositivo-mudo", "Android does not give screenshots ($errorCode). Turn the app's accessibility off and on."))
+                }
                 nextScreenshot(if (errorCode == AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT) 50 else 1000)
             }
         })
     }
 
+    private var refused = 0
+
+    // While nothing moves, one each second is enough, until someone touches from the server.
+    // Mientras nada se mueve basta con una por segundo, hasta que alguien toque desde el servidor.
+    private var still = 0
+    private var shotWaiting = false
+    private val nextShot = Runnable { shotWaiting = false; takeNextScreenshot() }
+
     private fun nextScreenshot(delay: Long) {
-        mHandler?.postDelayed({ takeNextScreenshot() }, delay.coerceAtLeast(0))
+        shotWaiting = true
+        mHandler?.postDelayed(nextShot, delay.coerceAtLeast(0))
+    }
+
+    /** Something is about to change. / Algo está a punto de cambiar. */
+    fun hurry() {
+        if (screenshots) mHandler?.post {
+            still = 0
+            if (shotWaiting) {
+                mHandler?.removeCallbacks(nextShot)
+                nextScreenshot(lastFrame + SCREENSHOT_INTERVAL_MS - SystemClock.elapsedRealtime())
+            }
+        }
     }
 
     private fun sendScreenshot(full: Bitmap) {
@@ -506,7 +492,10 @@ class ScreenCaptureService : Service() {
         mHandler?.post {
             resetTileState()
             sendAgentConsole("Desktop refresh requested")
+            // A still screen gives no new image: the last one goes again. / Una pantalla quieta no da otra imagen: va otra vez la última.
+            projected?.let { try { processFrame(it) } catch (e: Exception) { frameFailed(e) } }
         }
+        hurry()
     }
 
     private fun stopProjection() {
@@ -537,6 +526,7 @@ class ScreenCaptureService : Service() {
         mImageReader = null
         mVirtualDisplay?.release()
         mVirtualDisplay = null
+        projected = null
     }
 
     private fun closeDesktopTunnels() {
@@ -581,6 +571,7 @@ class ScreenCaptureService : Service() {
 
         // Start capture reader
         val before = mImageReader
+        projected = null // Of another size. / De otro tamaño.
         val reader = ImageReader.newInstance(mWidth, mHeight, PixelFormat.RGBA_8888, 2)
         mImageReader = reader
         // Register media projection stop callback
@@ -588,7 +579,7 @@ class ScreenCaptureService : Service() {
             mProjectionCallback = this.MediaProjectionStopCallback()
             mMediaProjection!!.registerCallback(mProjectionCallback!!, mHandler)
         }
-        reader.setOnImageAvailableListener(this.ImageAvailableListener(), mHandler)
+        reader.setOnImageAvailableListener({ readFrame() }, mHandler)
         // Android 14 allows one virtual display for each projection: it is resized, never made again.
         // Android 14 permite una pantalla virtual por proyección: se redimensiona, no se rehace.
         val display = mVirtualDisplay
@@ -612,6 +603,8 @@ class ScreenCaptureService : Service() {
         private const val STOP = "STOP"
         private const val SCREENSHOTS = "SCREENSHOTS"
         private const val SCREENSHOT_INTERVAL_MS = 340L // Android refuses under 333. / Android rechaza menos de 333.
+        private const val STILL_AFTER = 10 // Equal ones in a row. / Seguidas iguales.
+        private const val STILL_INTERVAL_MS = 1000L
         private const val SESSION_LIMIT_MS = 12 * 60 * 60 * 1000L // In case a session never ends. / Por si una sesión no acaba nunca.
         private const val SCREENCAP_NAME = "screencap"
         fun getStartIntent(context: Context?, resultCode: Int, data: Intent?): Intent {

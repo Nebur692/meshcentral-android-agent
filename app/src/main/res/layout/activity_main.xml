@@ -71,6 +71,15 @@
                         android:layout_height="wrap_content"
                         android:minHeight="52dp"
                         android:text="@string/manual_setup_server" />
+
+                    <TextView
+                        android:id="@+id/reportsText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/error_reports_notice"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -198,6 +207,16 @@
                                 app:drawableStartCompat="@drawable/ic_dot" />
                         </LinearLayout>
                     </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/faultText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:accessibilityLiveRegion="polite"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textIsSelectable="true"
+                        android:visibility="gone" />
 
                     <Button
                         android:id="@+id/connectButton"

@@ -12,4 +12,10 @@
         app:summaryOff="@string/ask_consent_off"
         app:summaryOn="@string/ask_consent_on"
         app:title="@string/ask_consent" />
+    <SwitchPreferenceCompat
+        app:defaultValue="true"
+        app:iconSpaceReserved="false"
+        app:key="pref_error_reports"
+        app:summary="@string/error_reports_what"
+        app:title="@string/error_reports" />
 </PreferenceScreen>

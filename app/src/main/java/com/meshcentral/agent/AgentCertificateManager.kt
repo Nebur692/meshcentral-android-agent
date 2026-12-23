@@ -5,7 +5,6 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.security.keystore.KeyProtection
 import android.util.Base64
-import android.util.Log
 import java.io.ByteArrayInputStream
 import java.math.BigInteger
 import java.security.KeyFactory
@@ -29,7 +28,6 @@ import javax.security.auth.x500.X500Principal
  * en las preferencias se pasa al almacén una vez y se borra de las preferencias.
  */
 object AgentCertificateManager {
-    private const val TAG = "AgentCertificate"
     private const val PREF_NAME = "meshagent"
     private const val PREF_AGENT_CERT = "agentCert"
     private const val PREF_AGENT_KEY = "agentKey"
@@ -38,10 +36,10 @@ object AgentCertificateManager {
     private const val ONE_DAY_MILLIS = 24L * 60L * 60L * 1000L
     private const val CERTIFICATE_LIFETIME_MILLIS = 20L * 365L * ONE_DAY_MILLIS
 
-    /** True when the identity is loaded. / Verdadero si la identidad queda cargada. */
+    /** Loads the identity; gives what failed, or null. / Carga la identidad; da lo que falló, o null. */
     @Synchronized
-    fun ensureAgentCertificate(context: Context): Boolean {
-        if ((agentCertificate != null) && (agentCertificateKey != null)) return true
+    fun ensureAgentCertificate(context: Context): Exception? {
+        if ((agentCertificate != null) && (agentCertificateKey != null)) return null
         val sharedPreferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         return try {
             val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
@@ -54,12 +52,11 @@ object AgentCertificateManager {
             agentCertificate = keyStore.getCertificate(AGENT_KEY_ALIAS) as X509Certificate
             agentCertificateKey = keyStore.getKey(AGENT_KEY_ALIAS, null) as PrivateKey
             sharedPreferences.edit().remove(PREF_AGENT_CERT).remove(PREF_AGENT_KEY).apply()
-            true
+            null
         } catch (error: Exception) {
-            Log.e(TAG, "Unable to load or create agent identity", error)
             agentCertificate = null
             agentCertificateKey = null
-            false
+            error
         }
     }
 

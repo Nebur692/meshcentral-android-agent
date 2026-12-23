@@ -30,6 +30,7 @@ class MainActivity : AppCompatActivity() {
     private var asking: String? = null
     private var typed: String? = null
     private var preparing = false
+    private var shownFault: String? = null
 
     private val scan = registerForActivityResult(ScannerActivity.Scan()) { link -> if (link != null) confirmPairing(link) }
 
@@ -72,7 +73,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun openedWith(intent: Intent) {
         val link = intent.dataString ?: return
-        if (isMeshServerLinkValid(link)) confirmPairing(link) else say(R.string.invalid_server_pairing_link)
+        if (isMeshServerLinkValid(link)) confirmPairing(link) else say(invalidLink())
     }
 
     override fun onStart() { super.onStart(); MeshAgentService.onChange = { show() }; show() }
@@ -104,9 +105,21 @@ class MainActivity : AppCompatActivity() {
                 setTextColor(color)
                 compoundDrawablesRelative[0]?.mutate()?.setTint(color)
             }
+            findViewById<TextView>(R.id.reportsText).visibility = if (Faults.on) View.VISIBLE else View.GONE
+            showFault(connectionFault.takeIf { AgentSettings.wantsConnection && !connected })
             findViewById<Button>(R.id.connectButton).setText(if (AgentSettings.wantsConnection) R.string.disconnect else R.string.connect)
         }
         invalidateOptionsMenu()
+    }
+
+    // Why it does not connect, while it does not. The text stays the same while the reason does. / Por qué no conecta, mientras no conecte.
+    private fun showFault(key: String?) {
+        if (key == shownFault) return
+        shownFault = key
+        findViewById<TextView>(R.id.faultText).apply {
+            text = key?.let { Faults.text(this@MainActivity, it, getString(connectionFaultText(it))) }
+            visibility = if (key == null) View.GONE else View.VISIBLE
+        }
     }
 
     private fun connect() {
@@ -146,11 +159,17 @@ class MainActivity : AppCompatActivity() {
         // Stays open on a mistake, with what was typed. / Con un error sigue abierto, con lo escrito.
         asked.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val link = field.text.toString().trim()
-            if (isMeshServerLinkValid(link)) confirmPairing(link) else box.error = getString(R.string.invalid_server_pairing_link)
+            if (isMeshServerLinkValid(link)) confirmPairing(link) else box.error = invalidLink()
         }
     }
 
-    private fun say(text: Int) { open(MaterialAlertDialogBuilder(this).setMessage(text).setPositiveButton(android.R.string.ok, null)) }
+    private fun invalidLink(): String {
+        val key = "emparejar/darse-de-alta/dato-invalido"
+        Faults.report(key)
+        return Faults.text(this, key, getString(R.string.invalid_server_pairing_link))
+    }
+
+    private fun say(text: String) { open(MaterialAlertDialogBuilder(this).setMessage(text).setPositiveButton(android.R.string.ok, null)) }
 
     private fun open(builder: MaterialAlertDialogBuilder): AlertDialog { dialog?.dismiss(); return builder.show().also { dialog = it } }
 

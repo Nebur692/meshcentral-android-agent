@@ -40,7 +40,7 @@
     <string name="step_control">See and control the screen</string>
     <string name="step_control_why">Turn on “Agent for MeshCentral” in Accessibility.</string>
     <string name="control_notice_title">How accessibility is used</string>
-    <string name="control_notice">Agent for MeshCentral uses Android’s accessibility service to:\n\n• Show this device’s screen, with everything on it, to whoever manages your MeshCentral server.\n• Carry out the taps, gestures and typing that come from the server.\n• Show the server’s questions and messages, and lock the screen.\n\nWhat is on the screen is sent, encrypted, only to the server you pair this device with, and only while someone is connected. The developer receives nothing, and it is used for nothing else.\n\nYou can turn it off at any time in Android’s accessibility settings.</string>
+    <string name="control_notice">Agent for MeshCentral uses Android’s accessibility service to:\n\n• Show this device’s screen, with everything on it, to whoever manages your MeshCentral server.\n• Carry out the taps, gestures and typing that come from the server.\n• Show the server’s questions and messages, and lock the screen.\n\nWhat is on the screen is sent, encrypted, only to the server you pair this device with, and only while someone is connected. None of it reaches the developer, and it is used for nothing else.\n\nYou can turn it off at any time in Android’s accessibility settings.</string>
     <string name="accept">Accept</string>
     <string name="not_now">Not now</string>
     <string name="step_files">Files</string>
@@ -69,4 +69,18 @@
     <string name="prepare">Prepare</string>
     <string name="step_xiaomi">Start by itself</string>
     <string name="step_xiaomi_why">Turn on “Agent for MeshCentral” in Autostart, so that it connects when the device is turned on.</string>
+    <string name="fault_code">Burburito code: %1$s</string>
+    <string name="fault_dns">The server’s address cannot be found. Check this device’s connection. The app keeps trying by itself.</string>
+    <string name="fault_timeout">The server is not answering. Check that it is running and that this device has a connection. The app keeps trying by itself.</string>
+    <string name="fault_tls">A secure connection with the server cannot be opened. Whoever manages it should check its port and its certificate.</string>
+    <string name="fault_unreachable">The server cannot be reached. Check this device’s connection and that the server is running. The app keeps trying by itself.</string>
+    <string name="fault_cut">The connection is cut before it is complete. You do not need to do anything: the app keeps trying by itself.</string>
+    <string name="fault_answer">The server answers, but does not let agents connect. Whoever manages it should check its proxy.</string>
+    <string name="fault_refused">The server does not accept this device. Its group may have been deleted: pair the device again.</string>
+    <string name="fault_unreadable">The server’s answer cannot be understood. The app keeps trying by itself.</string>
+    <string name="fault_other_server">This is not the server this device was paired with, so it does not connect. If the server was installed again, remove it from the menu and pair the device again.</string>
+    <string name="fault_identity">Android does not give access to this device’s key. Restart the device if it goes on.</string>
+    <string name="error_reports">Send error reports</string>
+    <string name="error_reports_what">When something fails, the developer receives its code, the device’s model and Android version and where in the app it happened. Never your screen, your files, your messages or your server.</string>
+    <string name="error_reports_notice">If something fails, the app sends the developer a technical report, without your data. You can turn it off in Settings.</string>
 </resources>

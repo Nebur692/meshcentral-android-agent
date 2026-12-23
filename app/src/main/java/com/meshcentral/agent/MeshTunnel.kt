@@ -98,7 +98,7 @@ class MeshTunnel(parent: MeshAgent, url: String, serverData: JSONObject) : WebSo
         sslContext.init(null, trustAllCerts, java.security.SecureRandom())
         val sslSocketFactory = sslContext.socketFactory
 
-        return OkHttpClient.Builder()
+        return Http.base.newBuilder()
                 .connectTimeout(20, TimeUnit.SECONDS)
                 .readTimeout(60, TimeUnit.MINUTES)
                 .writeTimeout(60, TimeUnit.MINUTES)
@@ -162,6 +162,7 @@ class MeshTunnel(parent: MeshAgent, url: String, serverData: JSONObject) : WebSo
         sendText = { text -> _webSocket?.send(text) },
         logEvent = { id, args, msg -> parent.logServerEventEx(id, args, msg, serverData) },
         queued = { _webSocket?.queueSize() ?: 0L },
+        onFault = { key, message, error -> fault(key, message, error) },
     )
 
     companion object {
@@ -177,7 +178,7 @@ class MeshTunnel(parent: MeshAgent, url: String, serverData: JSONObject) : WebSo
             return
         }
         if (text.startsWith('{')) {
-            try { control(JSONObject(text)) } catch (e: Exception) { Log.d(logTag, "Bad control message: $e") }
+            try { control(JSONObject(text)) } catch (e: Exception) { Faults.report("sesion/abrir-detalle/contrato-roto", e) }
             return
         }
         if (state != 1) return
@@ -208,6 +209,9 @@ class MeshTunnel(parent: MeshAgent, url: String, serverData: JSONObject) : WebSo
             "close" -> stopSocket()
         }
     }
+
+    /** To the console of whoever opened the session. / A la consola de quien abrió la sesión. */
+    fun fault(key: String, message: String, error: Throwable? = null) = parent.fault(key, message, serverData.optString("sessionid").ifEmpty { null }, error)
 
     /** Accepted and under way. / Aceptada y en marcha. */
     val active get() = (state == 2) && !waiting
@@ -259,7 +263,7 @@ class MeshTunnel(parent: MeshAgent, url: String, serverData: JSONObject) : WebSo
                 }
             }
         } catch (e: Exception) {
-            Log.e(logTag, "Unable to start protocol $usage", e)
+            fault("sesion/abrir-detalle/estado-imposible", "The session could not start.", e)
             refuse()
             return
         }
@@ -313,7 +317,7 @@ class MeshTunnel(parent: MeshAgent, url: String, serverData: JSONObject) : WebSo
             }
         }
         catch (e: Exception) {
-            Log.d(logTag, "Tunnel-Exception: ${e.toString()}")
+            Faults.report("sesion/abrir-detalle/contrato-roto", e)
         }
     }
 
@@ -322,7 +326,7 @@ class MeshTunnel(parent: MeshAgent, url: String, serverData: JSONObject) : WebSo
             Log.d(logTag, "desktop cmd=$cmd size=$cmdsize")
         }
         when (cmd) {
-            1, 2, 85, 87 -> if (rights.input && (MeshInputAccessibilityService.instance?.asking != true)) processInput(cmd, msg) // View only otherwise. / Si no, solo mirar.
+            1, 2, 85, 87 -> if (rights.input && (MeshInputAccessibilityService.instance?.asking != true)) { processInput(cmd, msg); g_ScreenCaptureService?.hurry() } // View only otherwise. / Si no, solo mirar.
             5 -> { // Remote Desktop Settings
                 if (cmdsize < 6) return
                 g_desktop_imageType = msg[4].toInt() // 1 = JPEG, 2 = PNG, 3 = TIFF, 4 = WebP. TIFF is not support on Android.

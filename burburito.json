@@ -1,0 +1,396 @@
+{
+  "proyecto": {
+    "id": 39,
+    "slug": "meshcentral-android-agent",
+    "nombre": "Agent for MeshCentral, el agente de Android para cualquier MeshCentral",
+    "repo": "https://github.com/Nebur692/meshcentral-android-agent",
+    "fuente": "burburito.json"
+  },
+  "modulos": [
+    {
+      "id": 1,
+      "slug": "emparejar",
+      "nombre": "Emparejar el dispositivo",
+      "descripcion": "El enlace mc:// del servidor, escrito o leído del código QR (MainActivity y ScannerActivity)."
+    },
+    {
+      "id": 2,
+      "slug": "conexion",
+      "nombre": "La conexión con el servidor",
+      "descripcion": "MeshAgent: el web socket agent.ashx, la comprobación del servidor emparejado y la identidad del dispositivo en el almacén de claves."
+    },
+    {
+      "id": 3,
+      "slug": "pantalla",
+      "nombre": "La pantalla remota",
+      "descripcion": "ScreenCaptureService: la proyección de Android o las capturas del servicio de accesibilidad."
+    },
+    {
+      "id": 4,
+      "slug": "sesion",
+      "nombre": "Las sesiones",
+      "descripcion": "MeshTunnel: cada sesión (pantalla, terminal o archivos) que alguien abre desde el servidor."
+    },
+    {
+      "id": 5,
+      "slug": "archivos",
+      "nombre": "Los archivos",
+      "descripcion": "FileProtocol: explorar, enviar, recoger, borrar, copiar y comprimir archivos."
+    },
+    {
+      "id": 6,
+      "slug": "ordenes",
+      "nombre": "Lo que pide el servidor",
+      "descripcion": "MeshAgent y DeviceActions: órdenes de consola, bloquear, abrir enlaces y ejecutar órdenes."
+    }
+  ],
+  "acciones": [
+    {
+      "id": 500,
+      "slug": "copiar-archivos",
+      "nombre": "Copiar o mover archivos"
+    },
+    {
+      "id": 501,
+      "slug": "comprimir",
+      "nombre": "Comprimir o descomprimir"
+    },
+    {
+      "id": 502,
+      "slug": "ejecutar-orden",
+      "nombre": "Ejecutar una orden del servidor"
+    }
+  ],
+  "codigos": [
+    {
+      "modulo": "emparejar",
+      "accion": "darse-de-alta",
+      "causa": "dato-invalido",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "El enlace o el código QR no es de un servidor MeshCentral",
+      "explicacion": "No empieza por mc:// o le falta el servidor, su huella o el grupo.",
+      "que_hacer": "Copiar o leer otra vez el que enseña el servidor al añadir un agente de Android.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MainActivity.kt"
+    },
+    {
+      "modulo": "emparejar",
+      "accion": "darse-de-alta",
+      "causa": "dispositivo-mudo",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "La cámara no se puede usar",
+      "explicacion": "Otra app la tiene cogida, está desactivada o el dispositivo no la entrega.",
+      "que_hacer": "Cerrar las apps que la usen, o escribir el enlace a mano.",
+      "origen": "app/src/main/java/com/meshcentral/agent/ScannerActivity.kt"
+    },
+    {
+      "modulo": "conexion",
+      "accion": "iniciar-sesion",
+      "causa": "sin-conexion",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "No se llega al servidor",
+      "explicacion": "El dispositivo no tiene red, o el servidor está apagado o su puerto cerrado.",
+      "que_hacer": "Mirar la red del dispositivo y que el servidor esté en marcha. La app sigue intentándolo sola.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshAgent.kt"
+    },
+    {
+      "modulo": "conexion",
+      "accion": "iniciar-sesion",
+      "causa": "tiempo-agotado",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "El servidor no contesta a tiempo",
+      "explicacion": "La conexión no se completó en 20 segundos.",
+      "que_hacer": "Mirar el servidor y la red. La app sigue intentándolo sola.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshAgent.kt"
+    },
+    {
+      "modulo": "conexion",
+      "accion": "iniciar-sesion",
+      "causa": "dns",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "No se encuentra la dirección del servidor",
+      "explicacion": "El nombre del servidor no resuelve desde este dispositivo.",
+      "que_hacer": "Mirar la red del dispositivo o el nombre del servidor.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshAgent.kt"
+    },
+    {
+      "modulo": "conexion",
+      "accion": "iniciar-sesion",
+      "causa": "tls",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "No se puede abrir una conexión segura",
+      "explicacion": "El servidor no habla TLS en ese puerto, o no hay una versión en común.",
+      "que_hacer": "Mirar el puerto y la configuración de TLS del servidor.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshAgent.kt"
+    },
+    {
+      "modulo": "conexion",
+      "accion": "iniciar-sesion",
+      "causa": "conexion-cortada",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "La conexión se corta antes de acabar de entrar",
+      "explicacion": "La línea se cerró a mitad de la entrada.",
+      "que_hacer": "Nada: la app lo vuelve a intentar sola. Si no para, mirar el proxy del servidor.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshAgent.kt"
+    },
+    {
+      "modulo": "conexion",
+      "accion": "iniciar-sesion",
+      "causa": "error-remoto",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "El servidor contesta con un error",
+      "explicacion": "Contestó, pero no aceptó abrir el web socket de los agentes (el contexto lleva el estado HTTP).",
+      "que_hacer": "Mirar que el proxy deje pasar agent.ashx y sus web sockets.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshAgent.kt"
+    },
+    {
+      "modulo": "conexion",
+      "accion": "iniciar-sesion",
+      "causa": "rechazo-remoto",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "El servidor cierra la entrada del dispositivo",
+      "explicacion": "Cerró la conexión antes de aceptar al dispositivo.",
+      "que_hacer": "Mirar en el servidor si el grupo sigue existiendo y, si no, emparejar otra vez.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshAgent.kt"
+    },
+    {
+      "modulo": "conexion",
+      "accion": "iniciar-sesion",
+      "causa": "respuesta-ilegible",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "No se entiende la respuesta del servidor al entrar",
+      "explicacion": "Una excepción al leer los mensajes de la entrada.",
+      "que_hacer": "Leer la traza: suele ser una versión del servidor con algo nuevo.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshAgent.kt"
+    },
+    {
+      "modulo": "conexion",
+      "accion": "verificar-identidad",
+      "causa": "credencial-invalida",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "El servidor no es el que se emparejó",
+      "explicacion": "Su certificado, su huella o su firma no son los del enlace de emparejado: la app se niega a conectar.",
+      "que_hacer": "Si se ha reinstalado el servidor, emparejar otra vez. Si no, mirar quién contesta en esa dirección.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshAgent.kt"
+    },
+    {
+      "modulo": "conexion",
+      "accion": "verificar-identidad",
+      "causa": "dependencia-caida",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "No se puede crear o leer la identidad del dispositivo",
+      "explicacion": "El almacén de claves de Android falló.",
+      "que_hacer": "Leer la traza y el modelo. La app lo reintenta sola; reiniciar el dispositivo suele arreglarlo.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshAgentService.kt"
+    },
+    {
+      "modulo": "pantalla",
+      "accion": "ver-pantalla",
+      "causa": "no-autorizado",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "Android no deja empezar la captura de la pantalla",
+      "explicacion": "La proyección se aceptó, pero Android no la entregó.",
+      "que_hacer": "Leer la traza. Volver a abrir la pantalla desde el servidor.",
+      "origen": "app/src/main/java/com/meshcentral/agent/ScreenCaptureService.kt"
+    },
+    {
+      "modulo": "pantalla",
+      "accion": "ver-pantalla",
+      "causa": "estado-imposible",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "Falla el envío de una imagen de la pantalla",
+      "explicacion": "Una excepción al leer, reducir o comprimir la imagen.",
+      "que_hacer": "Leer la traza: es un fallo de la app.",
+      "origen": "app/src/main/java/com/meshcentral/agent/ScreenCaptureService.kt"
+    },
+    {
+      "modulo": "pantalla",
+      "accion": "ver-pantalla",
+      "causa": "dispositivo-mudo",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "Android no entrega capturas de la pantalla",
+      "explicacion": "El servicio de accesibilidad pide capturas y Android contesta con un error (el contexto lleva cuál).",
+      "que_hacer": "Volver a abrir la pantalla; si sigue, apagar y encender la accesibilidad de la app.",
+      "origen": "app/src/main/java/com/meshcentral/agent/ScreenCaptureService.kt"
+    },
+    {
+      "modulo": "sesion",
+      "accion": "abrir-detalle",
+      "causa": "estado-imposible",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "No se puede empezar la sesión",
+      "explicacion": "Una excepción al arrancar la pantalla, el terminal o los archivos.",
+      "que_hacer": "Leer la traza: es un fallo de la app.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshTunnel.kt"
+    },
+    {
+      "modulo": "sesion",
+      "accion": "abrir-detalle",
+      "causa": "contrato-roto",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "Un mensaje de la sesión no se entiende",
+      "explicacion": "Una excepción al leer lo que manda el servidor en una sesión.",
+      "que_hacer": "Leer la traza: suele ser una versión del servidor con algo nuevo.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshTunnel.kt"
+    },
+    {
+      "modulo": "archivos",
+      "accion": "subir",
+      "causa": "permisos-fichero",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "No se puede guardar el archivo que se envía",
+      "explicacion": "La carpeta no deja escribir, no queda espacio o falta el acceso a todos los archivos.",
+      "que_hacer": "Elegir otra carpeta, liberar espacio o conceder el permiso en la app.",
+      "origen": "app/src/main/java/com/meshcentral/agent/FileProtocol.kt"
+    },
+    {
+      "modulo": "archivos",
+      "accion": "descargar",
+      "causa": "permisos-fichero",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "No se puede leer el archivo que se recoge",
+      "explicacion": "Ya no está, o falta el acceso a todos los archivos.",
+      "que_hacer": "Actualizar la carpeta, o conceder el permiso en la app.",
+      "origen": "app/src/main/java/com/meshcentral/agent/FileProtocol.kt"
+    },
+    {
+      "modulo": "archivos",
+      "accion": "limpiar",
+      "causa": "permisos-fichero",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "No se puede borrar el archivo",
+      "explicacion": "Android no deja borrarlo o ya no está.",
+      "que_hacer": "Actualizar la carpeta y conceder el acceso a todos los archivos si falta.",
+      "origen": "app/src/main/java/com/meshcentral/agent/FileProtocol.kt"
+    },
+    {
+      "modulo": "archivos",
+      "accion": "copiar-archivos",
+      "causa": "permisos-fichero",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "No se puede copiar o mover el archivo",
+      "explicacion": "El destino no deja escribir, no queda espacio o el origen ya no está.",
+      "que_hacer": "Elegir otro destino o liberar espacio.",
+      "origen": "app/src/main/java/com/meshcentral/agent/FileProtocol.kt"
+    },
+    {
+      "modulo": "archivos",
+      "accion": "comprimir",
+      "causa": "dato-corrupto",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "No se puede comprimir o descomprimir",
+      "explicacion": "El zip está dañado, no queda espacio o la carpeta no deja escribir.",
+      "que_hacer": "Probar con otro archivo o con otra carpeta.",
+      "origen": "app/src/main/java/com/meshcentral/agent/FileProtocol.kt"
+    },
+    {
+      "modulo": "ordenes",
+      "accion": "accionar-dispositivo",
+      "causa": "falta-config",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "No se puede bloquear el dispositivo",
+      "explicacion": "Bloquear necesita Android 9 o posterior y el servicio de accesibilidad activado.",
+      "que_hacer": "Activar la accesibilidad de la app en el dispositivo.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshAgent.kt"
+    },
+    {
+      "modulo": "ordenes",
+      "accion": "accionar-dispositivo",
+      "causa": "sin-permiso",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "Android no deja apagar ni reiniciar desde una app",
+      "explicacion": "Es un límite de Android, no un fallo.",
+      "que_hacer": "Nada: apagarlo o reiniciarlo a mano.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshAgent.kt"
+    },
+    {
+      "modulo": "ordenes",
+      "accion": "accionar-dispositivo",
+      "causa": "dispositivo-mudo",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "La linterna no se puede usar",
+      "explicacion": "La cámara está ocupada o el dispositivo no la entrega.",
+      "que_hacer": "Cerrar las apps que usen la cámara.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshAgent.kt"
+    },
+    {
+      "modulo": "ordenes",
+      "accion": "abrir-detalle",
+      "causa": "no-encontrado",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "No se puede abrir el enlace",
+      "explicacion": "Ninguna app del dispositivo abre ese enlace.",
+      "que_hacer": "Mirar el enlace, o instalar una app que lo abra.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshAgent.kt"
+    },
+    {
+      "modulo": "ordenes",
+      "accion": "ejecutar-orden",
+      "causa": "conflicto-estado",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "Ya se están ejecutando otras órdenes",
+      "explicacion": "Solo se ejecuta una tanda cada vez.",
+      "que_hacer": "Esperar a que acabe la anterior.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshAgent.kt"
+    },
+    {
+      "modulo": "ordenes",
+      "accion": "ejecutar-orden",
+      "causa": "no-implementado",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "Ese tipo de órdenes no existe en Android",
+      "explicacion": "Solo se ejecutan órdenes de shell.",
+      "que_hacer": "Elegir órdenes de shell.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshAgent.kt"
+    },
+    {
+      "modulo": "ordenes",
+      "accion": "ejecutar-orden",
+      "causa": "estado-imposible",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "Las órdenes no se han podido ejecutar",
+      "explicacion": "La shell del dispositivo no arrancó.",
+      "que_hacer": "Leer la traza.",
+      "origen": "app/src/main/java/com/meshcentral/agent/DeviceActions.kt"
+    },
+    {
+      "modulo": "ordenes",
+      "accion": "ejecutar-orden",
+      "causa": "contrato-roto",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "Una petición del servidor no se entiende",
+      "explicacion": "Una excepción al leer un mensaje del servidor.",
+      "que_hacer": "Leer la traza: suele ser una versión del servidor con algo nuevo.",
+      "origen": "app/src/main/java/com/meshcentral/agent/MeshAgent.kt"
+    }
+  ]
+}

@@ -109,7 +109,7 @@ class MeshAgent(val host: MeshAgentHost, hostUrl: String, certHash: String, devG
 
         val sslSocketFactory = sslContext.socketFactory
 
-        return OkHttpClient.Builder()
+        return Http.base.newBuilder()
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.MINUTES)
             .writeTimeout(60, TimeUnit.MINUTES)
@@ -185,8 +185,7 @@ class MeshAgent(val host: MeshAgentHost, hostUrl: String, certHash: String, devG
                     if (bytes.size != 98) return
                     var serverCertHash = bytes.substring(2, 50).toByteArray()
                     if (!serverCertHash.contentEquals(serverTlsCertHash!!)) {
-                        Log.e(logTag, "Server Hash Mismatch, given=${serverCertHash.toHex()}, computed=${serverTlsCertHash?.toHex()}")
-                        stopSocket()
+                        failed("conexion/verificar-identidad/credencial-invalida")
                         return
                     }
                     serverNonce = bytes.substring(50).toByteArray()
@@ -224,7 +223,7 @@ class MeshAgent(val host: MeshAgentHost, hostUrl: String, certHash: String, devG
                     serveridb64 = serveridb64.replace('/', '$').replace('+', '@')
                     // If invalid server certificate, disconnect
                     if (serveridb64.compareTo(serverCertHash) != 0) {
-                        Log.e(logTag, "Invalid Server Certificate Hash"); stopSocket(); return
+                        failed("conexion/verificar-identidad/credencial-invalida"); return
                     }
 
                     // Verify server signature
@@ -233,7 +232,7 @@ class MeshAgent(val host: MeshAgentHost, hostUrl: String, certHash: String, devG
                     sig.initVerify(xagentCertificate)
                     sig.update(signBlock)
                     if (!sig.verify(bytes.substring(4 + xcertLen).toByteArray())) {
-                        Log.e(logTag, "Invalid Server Signature"); stopSocket(); return
+                        failed("conexion/verificar-identidad/credencial-invalida"); return
                     }
 
                     // Everything is ok, server is valid.
@@ -284,20 +283,30 @@ class MeshAgent(val host: MeshAgentHost, hostUrl: String, certHash: String, devG
             }
         }
         catch (e: Exception) {
-            Log.d(logTag, "Exception: ${e.toString()}")
+            failed("conexion/iniciar-sesion/respuesta-ilegible", e)
         }
     }
 
     override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-        stopSocket()
+        if ((state == 1) || (state == 2)) failed("conexion/iniciar-sesion/rechazo-remoto") else stopSocket()
     }
 
     override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-        Log.d(logTag, "onFailure ${t.toString()},  ${response.toString()}")
+        // A line that was working and drops is not a fault: it connects again. / Una línea que iba y se cae no es un fallo: vuelve a conectar.
+        if ((state == 1) || (state == 2)) failed(connectionFaultOf(t, response?.code), t, response?.code) else stopSocket()
+    }
+
+    // Said once while it lasts, not at every attempt. / Se cuenta una vez mientras dure, no en cada intento.
+    private fun failed(key: String, error: Throwable? = null, status: Int? = null) {
+        if (meshAgent === this) {
+            if (connectionFault != key) Faults.report(key, error, status)
+            connectionFault = key
+        }
         stopSocket()
     }
 
     private fun connectHandler() {
+        connectionFault = null
         UpdateState(3) // Switch to connected and verified
         startConnectionTimer()
         sendCoreInfo()
@@ -368,6 +377,7 @@ class MeshAgent(val host: MeshAgentHost, hostUrl: String, certHash: String, devG
                     if (url.isNotEmpty()) {
                         logServerEventEx(20, JSONArray().put(url), "Opening: $url", json)
                         val opened = runCatching { host.launchActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.isSuccess
+                        if (!opened) Faults.report("ordenes/abrir-detalle/no-encontrado")
                         send(JSONObject().put("action", "openUrl").put("url", url).put("sessionid", json.opt("sessionid")).put("success", opened))
                     }
                 }
@@ -502,7 +512,7 @@ class MeshAgent(val host: MeshAgentHost, hostUrl: String, certHash: String, devG
             }
         }
         catch (e: Exception) {
-            Log.d(logTag, "processAgentData Exception: ${e.toString()}")
+            Faults.report("ordenes/ejecutar-orden/contrato-roto", e)
         }
     }
 
@@ -514,15 +524,15 @@ class MeshAgent(val host: MeshAgentHost, hostUrl: String, certHash: String, devG
     // Android deja a una app apagar la pantalla y bloquearla (4, dormir), nunca apagar ni reiniciar.
     private fun powerAction(json: JSONObject) {
         val type = json.optInt("actiontype")
-        if (type != 4) { sendConsoleResponse("Android does not let an app power off or restart the device.", json.optString("sessionid")); return }
+        if (type != 4) { fault("ordenes/accionar-dispositivo/sin-permiso", "Android does not let an app power off or restart the device.", json.optString("sessionid")); return }
         logServerEventEx(25, JSONArray().put(type).put(json.optInt("forced")), "Performing power action=$type, forced=${json.optInt("forced")}", json)
-        if (!DeviceActions.lock()) sendConsoleResponse(LOCK_UNAVAILABLE, json.optString("sessionid"))
+        if (!DeviceActions.lock()) fault("ordenes/accionar-dispositivo/falta-config", LOCK_UNAVAILABLE, json.optString("sessionid"))
     }
 
     private fun runCommands(json: JSONObject) {
         val sessionid = json.optString("sessionid")
-        if (json.optInt("type") != 3) { sendConsoleResponse("Only shell commands run on Android.", sessionid); return }
-        if (!runningCommands.compareAndSet(false, true)) { sendConsoleResponse("Run commands can't execute, already busy.", sessionid); return }
+        if (json.optInt("type") != 3) { fault("ordenes/ejecutar-orden/no-implementado", "Only shell commands run on Android.", sessionid); return }
+        if (!runningCommands.compareAndSet(false, true)) { fault("ordenes/ejecutar-orden/conflicto-estado", "Run commands can't execute, already busy.", sessionid); return }
         DeviceActions.run(host.context.filesDir.path, json.optString("cmds")) { output ->
             runningCommands.set(false)
             if (json.optBoolean("reply")) {
@@ -781,7 +791,7 @@ class MeshAgent(val host: MeshAgentHost, hostUrl: String, certHash: String, devG
                     r = "Ok";
                 }
             }
-            "lock" -> r = if (DeviceActions.lock()) "ok" else LOCK_UNAVAILABLE
+            "lock" -> if (DeviceActions.lock()) r = "ok" else fault("ordenes/accionar-dispositivo/falta-config", LOCK_UNAVAILABLE, sessionid)
             "dial" -> {
                 if (splitCmd.size < 2) {
                     r = "Usage:\r\n  dial [phonenumber]"
@@ -824,7 +834,7 @@ class MeshAgent(val host: MeshAgentHost, hostUrl: String, certHash: String, devG
                                 host.launchActivity(getintent)
                                 r = "Ok"
                             } catch (ex: Exception) {
-                                r = "Error opening: ${splitCmd[1]}"
+                                fault("ordenes/abrir-detalle/no-encontrado", "Nothing on the device opens ${splitCmd[1]}", sessionid)
                             }
                     } else {
                         r = "Url must start with http:// or https://"
@@ -923,7 +933,7 @@ class MeshAgent(val host: MeshAgentHost, hostUrl: String, certHash: String, devG
                                 }
                                 r = "ok"
                             } catch (e: CameraAccessException) {
-                                r = "Flash error"
+                                fault("ordenes/accionar-dispositivo/dispositivo-mudo", "The flash is in use or not available.", sessionid, e)
                             }
                         } else {
                             r = "Value must be between 1 and 10000"
@@ -938,6 +948,12 @@ class MeshAgent(val host: MeshAgentHost, hostUrl: String, certHash: String, devG
         }
 
         if (r != null) sendConsoleResponse(r, sessionid)
+    }
+
+    /** Tells who is at the server's console what failed, with its code. / Cuenta a quien está en la consola del servidor qué ha fallado, con su código. */
+    fun fault(key: String, message: String, sessionid: String?, error: Throwable? = null) {
+        Faults.report(key, error)
+        sendConsoleResponse(Faults.console(key, message), sessionid)
     }
 
     fun sendConsoleResponse(r: String, sessionid: String?) {

@@ -7,7 +7,7 @@
 ## English
 
 See and control an Android phone or tablet from **your own [MeshCentral](https://meshcentral.com) server**, any server.
-It has no server of its own and is not affiliated with the MeshCentral project.
+It comes with no MeshCentral server and is not affiliated with the MeshCentral project.
 
 - **Screen and control:** taps, swipes, keyboard (any character), rotation; it wakes the screen, and a locked device can
   be unlocked by typing its PIN.
@@ -16,7 +16,7 @@ It has no server of its own and is not affiliated with the MeshCentral project.
 - **Unattended:** what it needs is allowed once, in one screen. It starts with the device and reconnects by itself.
 - **Consent:** the server, or the device itself, can demand a question before each session. A notice shows while the
   screen is being watched.
-- No analytics, no advertising, no Google services.
+- No usage analytics, no advertising, no Google services. Technical error reports, [without your data](docs/PRIVACY.md#error-reports), can be turned off in Settings.
 
 Needs Android 7 or later. From Android 11 the screen is seen without a system dialog once the accessibility service is
 on; before that, Android asks at each session unless you run, once, with a cable:

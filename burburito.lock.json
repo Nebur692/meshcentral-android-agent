@@ -1,0 +1,295 @@
+{
+  "generado": "2026-12-23T10:07:41Z",
+  "aviso": "Generado por bin/burburito. No editar a mano: la fuente de verdad es el burburito.json de al lado.",
+  "proyecto": {
+    "id": 39,
+    "slug": "meshcentral-android-agent",
+    "nombre": "Agent for MeshCentral, el agente de Android para cualquier MeshCentral"
+  },
+  "codigos": {
+    "emparejar/darse-de-alta/dato-invalido": {
+      "codigo": "039-001-004-061",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "El enlace o el código QR no es de un servidor MeshCentral"
+    },
+    "emparejar/darse-de-alta/dispositivo-mudo": {
+      "codigo": "039-001-004-120",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "La cámara no se puede usar"
+    },
+    "conexion/iniciar-sesion/sin-conexion": {
+      "codigo": "039-002-001-001",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "No se llega al servidor"
+    },
+    "conexion/iniciar-sesion/tiempo-agotado": {
+      "codigo": "039-002-001-002",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "El servidor no contesta a tiempo"
+    },
+    "conexion/iniciar-sesion/dns": {
+      "codigo": "039-002-001-003",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "No se encuentra la dirección del servidor"
+    },
+    "conexion/iniciar-sesion/tls": {
+      "codigo": "039-002-001-004",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "No se puede abrir una conexión segura"
+    },
+    "conexion/iniciar-sesion/conexion-cortada": {
+      "codigo": "039-002-001-005",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "La conexión se corta antes de acabar de entrar"
+    },
+    "conexion/iniciar-sesion/error-remoto": {
+      "codigo": "039-002-001-020",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "El servidor contesta con un error"
+    },
+    "conexion/iniciar-sesion/rechazo-remoto": {
+      "codigo": "039-002-001-021",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "El servidor cierra la entrada del dispositivo"
+    },
+    "conexion/iniciar-sesion/respuesta-ilegible": {
+      "codigo": "039-002-001-022",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "No se entiende la respuesta del servidor al entrar"
+    },
+    "conexion/verificar-identidad/credencial-invalida": {
+      "codigo": "039-002-003-041",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "El servidor no es el que se emparejó"
+    },
+    "conexion/verificar-identidad/dependencia-caida": {
+      "codigo": "039-002-003-086",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "No se puede crear o leer la identidad del dispositivo"
+    },
+    "pantalla/ver-pantalla/no-autorizado": {
+      "codigo": "039-003-020-046",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "Android no deja empezar la captura de la pantalla"
+    },
+    "pantalla/ver-pantalla/dispositivo-mudo": {
+      "codigo": "039-003-020-120",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "Android no entrega capturas de la pantalla"
+    },
+    "pantalla/ver-pantalla/estado-imposible": {
+      "codigo": "039-003-020-142",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "Falla el envío de una imagen de la pantalla"
+    },
+    "sesion/abrir-detalle/estado-imposible": {
+      "codigo": "039-004-022-142",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "No se puede empezar la sesión"
+    },
+    "sesion/abrir-detalle/contrato-roto": {
+      "codigo": "039-004-022-144",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "Un mensaje de la sesión no se entiende"
+    },
+    "archivos/descargar/permisos-fichero": {
+      "codigo": "039-005-023-081",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "No se puede leer el archivo que se recoge"
+    },
+    "archivos/subir/permisos-fichero": {
+      "codigo": "039-005-024-081",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "No se puede guardar el archivo que se envía"
+    },
+    "archivos/limpiar/permisos-fichero": {
+      "codigo": "039-005-149-081",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "No se puede borrar el archivo"
+    },
+    "archivos/copiar-archivos/permisos-fichero": {
+      "codigo": "039-005-500-081",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "No se puede copiar o mover el archivo"
+    },
+    "archivos/comprimir/dato-corrupto": {
+      "codigo": "039-005-501-065",
+      "severidad": "error",
+      "actuar": false,
+      "titulo": "No se puede comprimir o descomprimir"
+    },
+    "ordenes/abrir-detalle/no-encontrado": {
+      "codigo": "039-006-022-062",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "No se puede abrir el enlace"
+    },
+    "ordenes/accionar-dispositivo/sin-permiso": {
+      "codigo": "039-006-080-042",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "Android no deja apagar ni reiniciar desde una app"
+    },
+    "ordenes/accionar-dispositivo/falta-config": {
+      "codigo": "039-006-080-100",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "No se puede bloquear el dispositivo"
+    },
+    "ordenes/accionar-dispositivo/dispositivo-mudo": {
+      "codigo": "039-006-080-120",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "La linterna no se puede usar"
+    },
+    "ordenes/ejecutar-orden/conflicto-estado": {
+      "codigo": "039-006-502-064",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "Ya se están ejecutando otras órdenes"
+    },
+    "ordenes/ejecutar-orden/no-implementado": {
+      "codigo": "039-006-502-103",
+      "severidad": "aviso",
+      "actuar": false,
+      "titulo": "Ese tipo de órdenes no existe en Android"
+    },
+    "ordenes/ejecutar-orden/estado-imposible": {
+      "codigo": "039-006-502-142",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "Las órdenes no se han podido ejecutar"
+    },
+    "ordenes/ejecutar-orden/contrato-roto": {
+      "codigo": "039-006-502-144",
+      "severidad": "error",
+      "actuar": true,
+      "titulo": "Una petición del servidor no se entiende"
+    }
+  },
+  "frases": {
+    "aviso": [
+      {
+        "es": "Nada grave, pero el burburito ha chisporroteado un poco.",
+        "en": "Nothing serious, but the burburito sizzled a little."
+      },
+      {
+        "es": "Un burburito de nada, de los que se apagan solos.",
+        "en": "A tiny burburito, the kind that puts itself out."
+      },
+      {
+        "es": "El burburito ha saltado de la sartén, pero no ha llegado al suelo.",
+        "en": "The burburito jumped out of the pan, but it never hit the floor."
+      },
+      {
+        "es": "Aquí ha habido un burburito pequeñito, del tamaño de una lenteja.",
+        "en": "There was a tiny burburito here, about the size of a lentil."
+      },
+      {
+        "es": "Se ha frito un burburito, pero la cocina sigue entera.",
+        "en": "One burburito got fried, but the kitchen is still standing."
+      },
+      {
+        "es": "Ojo, que el aceite del burburito empieza a hacer ruido.",
+        "en": "Heads up: the oil around the burburito is starting to make noises."
+      },
+      {
+        "es": "Un burburito se ha despistado; ya vuelve solo a su sitio.",
+        "en": "A burburito wandered off; it is already finding its way back."
+      },
+      {
+        "es": "Burburito en modo siesta: esto no ha salido, pero tampoco corre prisa.",
+        "en": "Burburito on nap mode: this did not work out, and it is not urgent either."
+      }
+    ],
+    "error": [
+      {
+        "es": "Se nos ha frito un burburito con todo el equipo puesto.",
+        "en": "A burburito went down in flames, gear and all."
+      },
+      {
+        "es": "El burburito ha salido ardiendo de la sartén y se ha llevado la receta.",
+        "en": "The burburito flew out of the pan in flames and took the recipe with it."
+      },
+      {
+        "es": "Aquí huele a burburito quemado.",
+        "en": "It smells of burnt burburito around here."
+      },
+      {
+        "es": "El burburito ha dicho hasta aquí y ha soltado la espumadera.",
+        "en": "The burburito called it a day and dropped the skimmer."
+      },
+      {
+        "es": "Un burburito se ha atragantado con esto.",
+        "en": "A burburito choked on this one."
+      },
+      {
+        "es": "El burburito se ha quedado mirando la pantalla sin saber qué hacer.",
+        "en": "The burburito just stared at the screen, out of ideas."
+      },
+      {
+        "es": "Sartén al fuego, burburito por los aires.",
+        "en": "Pan on the fire, burburito in the air."
+      },
+      {
+        "es": "Nos ha estallado un burburito en plena faena.",
+        "en": "A burburito blew up on us right in the middle of the job."
+      },
+      {
+        "es": "El burburito ha tropezado y se ha llevado el plato por delante.",
+        "en": "The burburito tripped and took the whole plate down with it."
+      },
+      {
+        "es": "Madre mía, menudo burburito ha pegado esto. Algo se ha quemado en las cocinas de Burbujalandia.",
+        "en": "Oh my, what a burburito this thing just pulled. Something got burnt in the kitchens of Burbujalandia."
+      }
+    ],
+    "catastrofe": [
+      {
+        "es": "Burburito nivel incendio: la cocina entera está en llamas.",
+        "en": "Burburito at fire-alarm level: the whole kitchen is ablaze."
+      },
+      {
+        "es": "Se han quemado todos los burburitos a la vez.",
+        "en": "Every last burburito burnt at once."
+      },
+      {
+        "es": "Esto ya no es un burburito, esto es una freidora entera ardiendo.",
+        "en": "This is no mere burburito, this is an entire deep fryer on fire."
+      },
+      {
+        "es": "Burburito catastrófico: hasta las gafas de sol se han derretido.",
+        "en": "Catastrophic burburito: even the sunglasses melted."
+      },
+      {
+        "es": "El burburito ha desalojado la cocina y ha llamado a los bomberos.",
+        "en": "The burburito evacuated the kitchen and called the fire brigade."
+      },
+      {
+        "es": "Ha pasado por aquí un burburito de los gordos y se ha llevado el servicio por delante.",
+        "en": "A really big burburito came through and took the whole service with it."
+      }
+    ]
+  }
+}

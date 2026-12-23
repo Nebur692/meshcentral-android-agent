@@ -114,7 +114,8 @@ object DeviceActions {
             process.waitFor()
             watchdog.interrupt()
         } catch (e: Exception) {
-            out.append(e.message ?: "error")
+            Faults.report("ordenes/ejecutar-orden/estado-imposible", e)
+            out.append(Faults.console("ordenes/ejecutar-orden/estado-imposible", "The device's shell did not start."))
         }
         onDone(out.toString())
     }

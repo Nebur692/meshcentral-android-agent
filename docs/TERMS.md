@@ -7,7 +7,7 @@
 These terms apply to the use of the app Agent for MeshCentral. By using it you accept them.
 
 - **What it is:** a free app that connects an Android device to a MeshCentral server chosen by you, so that whoever runs
-  that server can see and use the device. The developer offers no server, no account and no hosted service. The app is not
+  that server can see and use the device. The developer offers no MeshCentral server, no account and no hosted service. The app is not
   affiliated with the MeshCentral project.
 - **Permitted use:** only on devices you own or have permission to manage, and with the knowledge of the person who uses
   them. Using it to spy on someone, to get into other people's devices or for anything illegal is forbidden.
@@ -28,7 +28,7 @@ Questions: open an issue in the [project's repository](https://github.com/Nebur6
 Estos términos se aplican al uso de la app Agente para MeshCentral. Al usarla, los aceptas.
 
 - **Qué es:** una app gratuita que conecta un dispositivo Android con el servidor MeshCentral que tú elijas, para que quien
-  lo administra pueda ver y usar el dispositivo. El desarrollador no ofrece servidor, cuentas ni ningún servicio alojado.
+  lo administra pueda ver y usar el dispositivo. El desarrollador no ofrece servidor MeshCentral, cuentas ni ningún servicio alojado.
   La app no está afiliada al proyecto MeshCentral.
 - **Uso permitido:** solo en dispositivos tuyos o que tengas permiso para administrar, y con conocimiento de quien los usa.
   Está prohibido usarla para espiar a alguien, entrar en dispositivos ajenos o cualquier fin ilegal.

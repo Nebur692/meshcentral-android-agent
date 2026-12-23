@@ -25,11 +25,15 @@ android {
         // The code keeps the original's package; what Android and the stores see is this. / El código conserva el paquete original; lo que ven Android y las tiendas es esto.
         applicationId "io.github.nebur692.meshagent"
         minSdk 24
-        versionCode 1
-        versionName "0.1.0"
+        versionCode 2
+        versionName "0.1.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "String", "BUILD_TIMESTAMP", "\"\""
+        // Where error reports go; without it, a build sends none. / A dónde van los informes de errores; sin ella, no se manda ninguno.
+        buildConfigField "String", "ERRORS_URL", "\"${System.getenv('ERRORS_URL') ?: ''}\""
     }
+    // The codes, as the catalogue gives them. / Los códigos, tal como los da el catálogo.
+    sourceSets { main { assets.srcDirs += layout.buildDirectory.dir('codes').get().asFile } }
 
     buildTypes {
         debug {
@@ -63,6 +67,7 @@ android {
         buildConfig true
     }
     lint {
+        lintConfig file('lint.xml')
         // Trust managers implement the MeshCentral certificate-pinned handshake; the only
         // remaining report is inside the Bouncy Castle crypto library, which we cannot annotate.
         disable 'TrustAllX509TrustManager'
@@ -87,6 +92,12 @@ android {
     namespace 'com.meshcentral.agent'
 }
 
+def codes = tasks.register('codes', Copy) {
+    from rootProject.file('burburito.lock.json')
+    into layout.buildDirectory.dir('codes')
+}
+preBuild.dependsOn codes
+
 dependencies {
     implementation 'androidx.core:core-ktx:1.12.0'
     implementation 'com.google.android.material:material:1.11.0'
@@ -94,6 +105,7 @@ dependencies {
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'androidx.preference:preference-ktx:1.2.1'
+    implementation 'androidx.work:work-runtime:2.12.0'
     testImplementation 'junit:junit:4.13.2'
     // The real org.json: the one in android.jar is only stubs. / El org.json de verdad: el de android.jar son solo cascarones.
     testImplementation 'org.json:json:20240303'

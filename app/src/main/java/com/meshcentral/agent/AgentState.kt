@@ -7,6 +7,8 @@ import java.security.cert.X509Certificate
 
 /** The connection to the server, while there is one. / La conexión con el servidor, mientras la hay. */
 @Volatile var meshAgent: MeshAgent? = null
+/** Why the last attempt to connect failed, or null. / Por qué falló el último intento de conectar, o null. */
+@Volatile var connectionFault: String? = null
 var agentCertificate: X509Certificate? = null
 var agentCertificateKey: PrivateKey? = null
 
