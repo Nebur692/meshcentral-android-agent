@@ -58,6 +58,7 @@
     <string name="connection">Connection</string>
     <string name="pair_title">Pair this device</string>
     <string name="pair_text">On your MeshCentral server, open a device group, choose to add an agent for Android and scan the code it shows.</string>
+    <string name="scan_light">Light</string>
     <string name="setup_server">Scan the QR code</string>
     <string name="manual_setup_server">Type the link instead</string>
     <string name="setup_message">Connect this device to %1$s? Whoever manages that server will be able to see and use it.</string>

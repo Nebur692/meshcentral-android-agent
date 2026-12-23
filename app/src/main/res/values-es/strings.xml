@@ -58,6 +58,7 @@
     <string name="connection">Conexión</string>
     <string name="pair_title">Empareja este dispositivo</string>
     <string name="pair_text">En tu servidor MeshCentral, abre un grupo de dispositivos, elige añadir un agente para Android y escanea el código que enseña.</string>
+    <string name="scan_light">Linterna</string>
     <string name="setup_server">Escanear el código QR</string>
     <string name="manual_setup_server">Escribir el enlace</string>
     <string name="setup_message">¿Conectar este dispositivo a %1$s? Quien administra ese servidor podrá verlo y usarlo.</string>

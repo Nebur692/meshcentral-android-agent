@@ -57,6 +57,7 @@
     <string name="connection">Verbindung</string>
     <string name="pair_title">Dieses Gerät koppeln</string>
     <string name="pair_text">Öffnen Sie auf Ihrem MeshCentral-Server eine Gerätegruppe, fügen Sie einen Agenten für Android hinzu und scannen Sie den angezeigten Code.</string>
+    <string name="scan_light">Licht</string>
     <string name="setup_server">QR-Code scannen</string>
     <string name="manual_setup_server">Link eingeben</string>
     <string name="setup_message">Dieses Gerät mit %1$s verbinden? Wer den Server verwaltet, kann es sehen und bedienen.</string>

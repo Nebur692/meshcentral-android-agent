@@ -11,19 +11,24 @@
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize" app:title="@string/setup_server" />
 
-    <com.budiyev.android.codescanner.CodeScannerView
-        android:id="@+id/scanner"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        app:autoFocusButtonVisible="false"
-        app:flashButtonVisible="true"
-        app:frameAspectRatioHeight="1"
-        app:frameAspectRatioWidth="1"
-        app:frameColor="@android:color/white"
-        app:frameCornersRadius="12dp"
-        app:frameCornersSize="48dp"
-        app:frameSize="0.75"
-        app:frameThickness="3dp"
-        app:maskColor="#77000000" />
+        android:layout_weight="1">
+
+        <androidx.camera.view.PreviewView
+            android:id="@+id/scanner"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/light"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="24dp"
+            android:text="@string/scan_light"
+            android:visibility="gone" />
+    </FrameLayout>
 </LinearLayout>
